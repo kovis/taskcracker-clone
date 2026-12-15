@@ -648,18 +648,6 @@ namespace TaskCracker.Addin.Services
             }
         }
 
-        public static ImportanceLevel ImportanceForEisenhower(PeriodType p)
-        {
-            switch (p)
-            {
-                case PeriodType.EisenhowerDo:
-                case PeriodType.EisenhowerSchedule:
-                    return ImportanceLevel.High;
-                default:
-                    return ImportanceLevel.Low;
-            }
-        }
-
         public static bool IsOverdue(TaskItem task, DateTime now)
         {
             if (task.DueDate == null) return false;

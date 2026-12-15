@@ -232,6 +232,7 @@ namespace TaskCracker.Addin.UI
                     }
                     if (col.IsEisenhowerColumn)
                     {
+                        // Column = A–D + due; row = importance as the user dropped it (no forced High/Low)
                         char letter = MatrixModel.LetterForEisenhowerPeriod(col.Period);
                         string cat = MatrixModel.FindAbcdCategoryName(_svc.ListCategories(), letter);
                         if (!string.IsNullOrEmpty(cat))
@@ -239,9 +240,8 @@ namespace TaskCracker.Addin.UI
                             string next = ReplaceAbcdInCategories(task.Categories, cat);
                             _svc.SetCategories(task, next);
                         }
-                        ImportanceLevel ei = MatrixModel.ImportanceForEisenhower(col.Period);
                         DateTime? due = MatrixModel.DueForColumn(col, DateTime.Now);
-                        return _svc.Move(task, ei, due);
+                        return _svc.Move(task, imp, due);
                     }
                     return _svc.Move(task, imp, MatrixModel.DueForColumn(col, DateTime.Now));
                 }
@@ -640,7 +640,6 @@ namespace TaskCracker.Addin.UI
                 state = col.Status;
             else if (col != null && col.IsEisenhowerColumn)
             {
-                useImp = MatrixModel.ImportanceForEisenhower(col.Period);
                 due = MatrixModel.DueForColumn(col, DateTime.Now);
             }
             else if (col != null)
@@ -710,7 +709,6 @@ namespace TaskCracker.Addin.UI
             }
             else if (col.IsEisenhowerColumn)
             {
-                imp = MatrixModel.ImportanceForEisenhower(col.Period);
                 due = MatrixModel.DueForColumn(col, DateTime.Now);
                 letter = MatrixModel.LetterForEisenhowerPeriod(col.Period);
             }

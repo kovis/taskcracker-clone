@@ -57,7 +57,7 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 2.4.0
+.\Build-Release.ps1 -Version 2.4.1
 ```
 
 ---
@@ -74,7 +74,7 @@ cd packaging
 
 ## Version
 
-**2.4.0** — continues the numbering of the original *TaskCracker for Outlook* (last official build **2.3**). This is an independent MIT fork by Kovis, not affiliated with the original authors.
+**2.4.1** — mail drag keeps weekday due (no Friday stomp); Eisenhower keeps the row’s importance; ribbon icons. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 

@@ -1374,18 +1374,40 @@ namespace TaskCracker.Addin.Services
                     Outlook.MailItem mail = raw as Outlook.MailItem;
                     if (mail != null)
                     {
-                        mail.Importance = ToOl(importance);
+                        // Do NOT MarkAsTask(olMarkThisWeek) — that stamps Friday (end of work week)
+                        // and often wins over a later TaskDueDate. Match AddSelectedMailToMatrix:
+                        // mark with the interval for the target day, then set TaskDueDate explicitly.
+                        // If already flagged, skip MarkAsTask so a same-column importance-only
+                        // drag (Wed High → Wed Medium) keeps Wednesday.
                         try
                         {
                             if (due == null)
+                            {
+                                bool marked = false;
+                                try { marked = mail.IsMarkedAsTask; } catch { }
+                                if (!marked)
+                                {
+                                    try { mail.MarkAsTask(Outlook.OlMarkInterval.olMarkNoDate); }
+                                    catch { }
+                                }
                                 mail.TaskDueDate = new DateTime(4501, 1, 1);
+                            }
                             else
                             {
-                                mail.MarkAsTask(Outlook.OlMarkInterval.olMarkThisWeek);
-                                mail.TaskDueDate = due.Value;
+                                DateTime dueDay = MatrixModel.StartOfDay(due.Value);
+                                bool marked = false;
+                                try { marked = mail.IsMarkedAsTask; } catch { }
+                                if (!marked)
+                                {
+                                    try { mail.MarkAsTask(MarkIntervalForDue(dueDay)); }
+                                    catch { }
+                                }
+                                mail.TaskDueDate = dueDay;
                             }
                         }
-                        catch { }
+                        catch (Exception ex) { AddinLog.Error("Move mail due", ex); }
+                        // Importance after MarkAsTask — MarkAsTask can reset item props
+                        try { mail.Importance = ToOl(importance); } catch { }
                         mail.Save();
                         item.Importance = importance;
                         item.DueDate = due;

@@ -1,4 +1,4 @@
-TaskCracker Clone 2.4.0 — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
+TaskCracker Clone 2.4.1 — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
 
 Продолжение нумерации оригинала TaskCracker for Outlook (последняя 2.3).
 Неофициальный независимый проект Kovis (MIT).

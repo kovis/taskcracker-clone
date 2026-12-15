@@ -1586,7 +1586,7 @@ namespace TaskCracker.Addin.UI
 
         void PromptCreate(ImportanceLevel imp, MatrixColumn col)
         {
-            // Original "РЎРѕР·РґР°С‚СЊ Р·Р°РґР°С‡Сѓ РІС‹С€Рµ" в†’ Outlook Task form
+            // Original "Создать задачу выше" → Outlook Task form
             if (TaskCreateAbove != null) TaskCreateAbove(imp, col, null);
             else if (TaskCreate != null) TaskCreate(imp, col, null);
         }
@@ -1825,6 +1825,12 @@ namespace TaskCracker.Addin.UI
                     _dropInsertIndex = insert;
                     Invalidate();
                 }
+            }
+            else if (_dropCellKey != null)
+            {
+                _dropCellKey = null;
+                _dropInsertIndex = -1;
+                Invalidate();
             }
         }
 
