@@ -25,6 +25,7 @@ namespace TaskCracker.Addin.UI
         readonly MatrixGrid _grid;
         readonly Button _btnPrev;
         readonly Button _btnNext;
+        readonly Button _btnThisWeek;
         readonly Label _rangeLabel;
         readonly Panel _dateSwitcher;
         readonly TextBox _search;
@@ -53,14 +54,14 @@ namespace TaskCracker.Addin.UI
         public MatrixPaneControl()
         {
             Dock = DockStyle.Fill;
-            BackColor = Color.White;
+            BackColor = MatrixColors.PaneBack;
             Font = new Font("Segoe UI", 9f);
 
             _chrome = new Panel
             {
                 Dock = DockStyle.Top,
                 Height = 32,
-                BackColor = Color.FromArgb(245, 245, 245),
+                BackColor = MatrixColors.ChromeBack,
                 Padding = new Padding(4, 3, 6, 3)
             };
 
@@ -71,10 +72,10 @@ namespace TaskCracker.Addin.UI
                 FlatStyle = FlatStyle.Flat,
                 Location = new Point(4, 4),
                 Cursor = Cursors.Hand,
-                BackColor = Color.FromArgb(236, 236, 236),
+                BackColor = MatrixColors.FunnelIdle,
                 ImageAlign = ContentAlignment.MiddleCenter
             };
-            _btnFunnel.FlatAppearance.BorderColor = Color.FromArgb(200, 200, 200);
+            _btnFunnel.FlatAppearance.BorderColor = MatrixColors.ButtonBorder;
             _btnFunnel.FlatAppearance.BorderSize = 1;
             try
             {
@@ -91,13 +92,13 @@ namespace TaskCracker.Addin.UI
                 Height = 24,
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
-                BackColor = Color.FromArgb(236, 236, 236),
+                BackColor = MatrixColors.FunnelIdle,
                 ImageAlign = ContentAlignment.MiddleCenter,
                 Text = "",
                 Anchor = AnchorStyles.Top | AnchorStyles.Right,
                 AccessibleName = I18n.PopOutWindow
             };
-            _btnPopOut.FlatAppearance.BorderColor = Color.FromArgb(200, 200, 200);
+            _btnPopOut.FlatAppearance.BorderColor = MatrixColors.ButtonBorder;
             _btnPopOut.FlatAppearance.BorderSize = 1;
             try { _btnPopOut.Image = CreatePopOutIcon(16); }
             catch { _btnPopOut.Text = "⧉"; }
@@ -129,16 +130,38 @@ namespace TaskCracker.Addin.UI
             _btnNext.Location = new Point(26, 1);
             _btnNext.Click += (s, e) => { _weekOffset++; ApplyFilter(); };
 
+            // Compact jump-home for week views — short label + tooltip
+            _btnThisWeek = MkNav(I18n.GoCurrentWeek);
+            _btnThisWeek.Location = new Point(52, 1);
+            _btnThisWeek.AutoSize = true;
+            _btnThisWeek.MinimumSize = new Size(44, 22);
+            _btnThisWeek.Padding = new Padding(4, 0, 4, 0);
+            _btnThisWeek.Font = new Font("Segoe UI", 8f, FontStyle.Bold);
+            _btnThisWeek.AccessibleName = I18n.GoCurrentWeekTip;
+            try
+            {
+                var tip = new ToolTip { ShowAlways = true };
+                tip.SetToolTip(_btnThisWeek, I18n.GoCurrentWeekTip);
+            }
+            catch { }
+            _btnThisWeek.Click += (s, e) =>
+            {
+                if (_weekOffset == 0) return;
+                _weekOffset = 0;
+                ApplyFilter();
+            };
+
             _rangeLabel = new Label
             {
                 AutoSize = true,
-                Location = new Point(56, 5),
+                Location = new Point(110, 5),
                 Font = new Font("Segoe UI", 9f),
-                ForeColor = Color.FromArgb(40, 40, 40)
+                ForeColor = MatrixColors.Text
             };
 
             _dateSwitcher.Controls.Add(_btnPrev);
             _dateSwitcher.Controls.Add(_btnNext);
+            _dateSwitcher.Controls.Add(_btnThisWeek);
             _dateSwitcher.Controls.Add(_rangeLabel);
 
             _search = new TextBox
@@ -355,7 +378,7 @@ namespace TaskCracker.Addin.UI
             {
                 Dock = DockStyle.Bottom,
                 Height = 30,
-                BackColor = Color.FromArgb(245, 245, 245),
+                BackColor = MatrixColors.ChromeBack,
                 Padding = new Padding(2, 2, 6, 2)
             };
             _statusLabel = new Label
@@ -364,7 +387,7 @@ namespace TaskCracker.Addin.UI
                 TextAlign = ContentAlignment.MiddleRight,
                 Text = I18n.Ready,
                 Font = new Font("Segoe UI", 8.25f),
-                ForeColor = Color.FromArgb(70, 70, 70),
+                ForeColor = MatrixColors.StatusText,
                 Padding = new Padding(8, 0, 4, 0)
             };
             _footer.Controls.Add(_statusLabel);
@@ -375,6 +398,49 @@ namespace TaskCracker.Addin.UI
             Controls.Add(_chrome);
             Controls.Add(_footer);
             ApplyViewSwitcherPlacement();
+            ApplyTheme();
+        }
+
+        public void ApplyTheme()
+        {
+            BackColor = MatrixColors.PaneBack;
+            _chrome.BackColor = MatrixColors.ChromeBack;
+            _footer.BackColor = MatrixColors.ChromeBack;
+            _statusLabel.ForeColor = MatrixColors.StatusText;
+            _rangeLabel.ForeColor = MatrixColors.Text;
+            _btnPrev.ForeColor = MatrixColors.StatusText;
+            _btnNext.ForeColor = MatrixColors.StatusText;
+            RefreshThisWeekButton();
+            _search.BackColor = MatrixColors.SearchBack;
+            _search.ForeColor = MatrixColors.Text;
+            _btnFunnel.BackColor = _filtersVisible ? MatrixColors.FunnelActive : MatrixColors.FunnelIdle;
+            _btnFunnel.FlatAppearance.BorderColor = MatrixColors.ButtonBorder;
+            _btnPopOut.BackColor = MatrixColors.FunnelIdle;
+            _btnPopOut.FlatAppearance.BorderColor = MatrixColors.ButtonBorder;
+            _btnPopOut.ForeColor = MatrixColors.Text;
+            try
+            {
+                Image old = _btnPopOut.Image;
+                _btnPopOut.Image = CreatePopOutIcon(16);
+                if (old != null) old.Dispose();
+            }
+            catch { }
+            StyleViewBtnHover(_btnViewTc);
+            StyleViewBtnHover(_btnViewToday);
+            StyleViewBtnHover(_btnViewWork);
+            StyleViewBtnHover(_btnViewWeek);
+            StyleViewBtnHover(_btnViewStatus);
+            StyleViewBtnHover(_btnViewEisenhower);
+            RefreshViewButtons();
+            _filterPanel.ApplyTheme();
+            _grid.ApplyTheme();
+        }
+
+        static void StyleViewBtnHover(Button b)
+        {
+            if (b == null) return;
+            b.FlatAppearance.MouseOverBackColor = MatrixColors.ViewBtnHover;
+            b.FlatAppearance.MouseDownBackColor = MatrixColors.ViewBtnDown;
         }
 
         void ApplyViewSwitcherPlacement()
@@ -450,7 +516,7 @@ namespace TaskCracker.Addin.UI
             {
                 g.Clear(Color.Transparent);
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
-                Color ink = Color.FromArgb(70, 70, 70);
+                Color ink = MatrixColors.StatusText;
                 using (var pen = new Pen(ink, 1f))
                 using (var brush = new SolidBrush(ink))
                 {
@@ -533,14 +599,14 @@ namespace TaskCracker.Addin.UI
                 Tag = view,
                 Font = new Font("Segoe UI", 8.25f, FontStyle.Regular),
                 // Outlook CTP theme forces white button text — override explicitly
-                ForeColor = Color.FromArgb(30, 30, 30),
-                BackColor = Color.White,
+                ForeColor = MatrixColors.Text,
+                BackColor = MatrixColors.ViewBtnOff,
                 UseVisualStyleBackColor = false
             };
-            b.FlatAppearance.BorderColor = Color.FromArgb(160, 160, 160);
+            b.FlatAppearance.BorderColor = MatrixColors.ViewBtnBorderOff;
             b.FlatAppearance.BorderSize = 1;
-            b.FlatAppearance.MouseOverBackColor = Color.FromArgb(255, 250, 200);
-            b.FlatAppearance.MouseDownBackColor = Color.FromArgb(255, 235, 140);
+            b.FlatAppearance.MouseOverBackColor = MatrixColors.ViewBtnHover;
+            b.FlatAppearance.MouseDownBackColor = MatrixColors.ViewBtnDown;
             b.Click += (s, e) => SetView(view);
             return b;
         }
@@ -576,9 +642,9 @@ namespace TaskCracker.Addin.UI
         {
             if (b == null) return;
             b.UseVisualStyleBackColor = false;
-            b.ForeColor = Color.FromArgb(30, 30, 30);
-            b.BackColor = on ? Color.FromArgb(255, 242, 157) : Color.FromArgb(250, 250, 250);
-            b.FlatAppearance.BorderColor = on ? Color.FromArgb(200, 170, 60) : Color.FromArgb(180, 180, 180);
+            b.ForeColor = MatrixColors.Text;
+            b.BackColor = on ? MatrixColors.ViewBtnOn : MatrixColors.ViewBtnOff;
+            b.FlatAppearance.BorderColor = on ? MatrixColors.ViewBtnBorderOn : MatrixColors.ViewBtnBorderOff;
             b.FlatAppearance.BorderSize = 1;
             b.Font = on ? ViewBtnFontBold : ViewBtnFont;
         }
@@ -594,8 +660,8 @@ namespace TaskCracker.Addin.UI
             _filtersVisible = !_filtersVisible;
             _filterPanel.Visible = _filtersVisible;
             _btnFunnel.BackColor = _filtersVisible
-                ? Color.FromArgb(200, 220, 255)
-                : Color.FromArgb(236, 236, 236);
+                ? MatrixColors.FunnelActive
+                : MatrixColors.FunnelIdle;
             // Force layout so grid shrinks/grows with sidebar
             PerformLayout();
             _grid.Invalidate();
@@ -621,6 +687,7 @@ namespace TaskCracker.Addin.UI
                 {
                     Action apply = () =>
                     {
+                        ApplyTheme();
                         ApplyViewSwitcherPlacement();
                         ApplyFilter();
                     };
@@ -881,6 +948,7 @@ namespace TaskCracker.Addin.UI
             if (_view == ViewType.Today)
             {
                 _rangeLabel.Text = DateTime.Today.ToString("dd.MM.yyyy", locale);
+                RefreshThisWeekButton();
                 return;
             }
             if (_view == ViewType.WorkWeek || _view == ViewType.Week)
@@ -889,9 +957,31 @@ namespace TaskCracker.Addin.UI
                 DateTime end = _view == ViewType.WorkWeek ? w.LastWorkDay : w.LastWeekDay;
                 _rangeLabel.Text = w.FirstWeekDay.ToString("dd.MM.yyyy", locale) + " – " +
                                    end.ToString("d MMMM yyyy", locale);
+                RefreshThisWeekButton();
                 return;
             }
             _rangeLabel.Text = DateTime.Now.ToString("MMMM yyyy", locale);
+            RefreshThisWeekButton();
+        }
+
+        void RefreshThisWeekButton()
+        {
+            if (_btnThisWeek == null) return;
+            bool weekView = _view == ViewType.WorkWeek || _view == ViewType.Week;
+            bool away = _weekOffset != 0;
+            _btnThisWeek.Visible = weekView;
+            _btnThisWeek.Enabled = weekView && away;
+            // Active (accent) when you can jump home; muted when already here
+            _btnThisWeek.ForeColor = away
+                ? MatrixColors.SelectionBorder
+                : MatrixColors.StatusText;
+            if (weekView)
+            {
+                _rangeLabel.Left = _btnThisWeek.Right + 6;
+                int need = _rangeLabel.Right + 8;
+                if (_dateSwitcher.Width < need)
+                    _dateSwitcher.Width = Math.Max(300, need);
+            }
         }
 
         static DateTime? DueForQuickMove(PeriodType period)

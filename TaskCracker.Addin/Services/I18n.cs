@@ -27,6 +27,8 @@ namespace TaskCracker.Addin.Services
         public static string ViewToday { get { return T("Today", "Сегодня"); } }
         public static string ViewWorkWeek { get { return T("Work Week", "Рабочая неделя"); } }
         public static string ViewWeek { get { return T("Week", "Неделя"); } }
+        public static string GoCurrentWeek { get { return T("Now", "Сейчас"); } }
+        public static string GoCurrentWeekTip { get { return T("Jump to the current week", "Перейти к текущей неделе"); } }
         public static string ViewStatus { get { return T("Kanban", "Канбан"); } }
         public static string ViewEisenhower { get { return T("Eisenhower", "Эйзенхауэр"); } }
         public static string EisenhowerDo { get { return T("Do First", "Сделать"); } }
@@ -124,15 +126,15 @@ namespace TaskCracker.Addin.Services
         public static string SettingsPerformance { get { return T("Performance", "Производительность"); } }
         public static string SettingsAdvanced { get { return T("Advanced", "Дополнительные"); } }
         public static string SettingsAbout { get { return T("About", "О программе"); } }
-        public static string AboutAppName { get { return T("TaskCracker Clone", "TaskCracker Clone"); } }
+        public static string AboutAppName { get { return T("TaskCracker Matrix", "TaskCracker Matrix"); } }
         public static string AboutVersion { get { return T("Version {0}", "Версия {0}"); } }
         public static string AboutVersionLineage
         {
             get
             {
                 return T(
-                    "Continues original TaskCracker for Outlook 2.3 → 2.4.x",
-                    "Продолжение линии оригинала TaskCracker for Outlook 2.3 → 2.4.x");
+                    "Community fork of TaskCracker for Outlook 2.3 → 2.4.x",
+                    "Community-форк TaskCracker for Outlook 2.3 → 2.4.x");
             }
         }
         public static string AboutPublisher { get { return T("Publisher: Kovis", "Издатель: Kovis"); } }
@@ -141,8 +143,8 @@ namespace TaskCracker.Addin.Services
             get
             {
                 return T(
-                    "Unofficial independent open-source add-in (MIT). Eisenhower task matrix for Classic Outlook. Not affiliated with the original TaskCracker product or its authors.",
-                    "Неофициальное независимое open-source дополнение (MIT). Матрица задач Эйзенхауэра для классического Outlook. Не связано с оригинальным TaskCracker и его авторами.");
+                    "This is an unofficial open-source fork (MIT) by Kovis. It continues the idea of the original TaskCracker for Outlook after the product was abandoned. Not affiliated with the original authors; inspired by their work.",
+                    "Неофициальный open-source форк (MIT) от Kovis. Продолжает идею оригинального TaskCracker for Outlook после того, как продукт был заброшен. Не связан с авторами оригинала; вдохновлён их работой.");
             }
         }
         public static string AboutWebsite { get { return T("Website", "Сайт"); } }
@@ -150,6 +152,8 @@ namespace TaskCracker.Addin.Services
         public static string AboutDonate { get { return T("Support the project", "Поддержать проект"); } }
         public static string SettingsLanguage { get { return T("Language", "Язык"); } }
         public static string SettingsDisplay { get { return T("Task display settings", "Настройки отображения задач"); } }
+        public static string SettingsTheme { get { return T("Theme", "Тема"); } }
+        public static string SettingsDarkTheme { get { return T("Dark theme (match Outlook dark mode)", "Тёмная тема (под тёмный Outlook)"); } }
         public static string SettingsOther { get { return T("Other settings", "Другие настройки"); } }
         public static string SettingsLogging { get { return T("Logging", "Логирование"); } }
         public static string SettingsWarnings { get { return T("Warnings", "Предупреждения"); } }

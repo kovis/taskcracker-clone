@@ -27,7 +27,7 @@ namespace TaskCracker.Addin.UI
         readonly Button _navAbout;
 
         CheckBox _showFlag, _showPercent, _showFolder, _showReminders, _showCats, _showRecur, _showAssignee, _showState;
-        CheckBox _autoHide, _hideNav, _viewInFooter, _limitItems, _enableLog, _showPst;
+        CheckBox _autoHide, _darkTheme, _hideNav, _viewInFooter, _limitItems, _enableLog, _showPst;
         ComboBox _lang;
         ComboBox _completedLookback;
         NumericUpDown _wipInProgress, _wipWaiting, _wipDoFirst;
@@ -184,6 +184,10 @@ namespace TaskCracker.Addin.UI
             _showRecur = AddCheck(p, I18n.SettingsShowRecurrence, ref y);
             _showAssignee = AddCheck(p, I18n.SettingsShowAssignee, ref y);
             _showState = AddCheck(p, I18n.SettingsShowState, ref y);
+            y += 8;
+
+            y = AddSection(p, I18n.SettingsTheme, y);
+            _darkTheme = AddCheck(p, I18n.SettingsDarkTheme, ref y);
             y += 8;
 
             y = AddSection(p, I18n.SettingsOther, y);
@@ -391,6 +395,7 @@ namespace TaskCracker.Addin.UI
             _showAssignee.Checked = _s.ShowAssignee;
             _showState.Checked = _s.ShowTaskState;
             _autoHide.Checked = _s.AutoHideOverdueColumn;
+            _darkTheme.Checked = _s.UseDarkTheme;
             _hideNav.Checked = _s.HideNavigationButton;
             _viewInFooter.Checked = _s.ViewSwitcherInFooter;
             _limitItems.Checked = _s.LimitItems;
@@ -418,6 +423,7 @@ namespace TaskCracker.Addin.UI
             _s.ShowAssignee = _showAssignee.Checked;
             _s.ShowTaskState = _showState.Checked;
             _s.AutoHideOverdueColumn = _autoHide.Checked;
+            _s.UseDarkTheme = _darkTheme.Checked;
             _s.HideNavigationButton = _hideNav.Checked;
             _s.ViewSwitcherInFooter = _viewInFooter.Checked;
             _s.LimitItems = _limitItems.Checked;

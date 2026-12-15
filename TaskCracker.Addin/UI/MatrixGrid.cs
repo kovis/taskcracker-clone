@@ -138,7 +138,7 @@ namespace TaskCracker.Addin.UI
         public MatrixGrid()
         {
             DoubleBuffered = true;
-            BackColor = Color.White;
+            BackColor = MatrixColors.PaneBack;
             Font = new Font("Segoe UI", 9f);
             AllowDrop = true;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
@@ -149,10 +149,10 @@ namespace TaskCracker.Addin.UI
             _fontItemBoldStrike = new Font("Segoe UI", 8.25f, FontStyle.Bold | FontStyle.Strikeout);
             _fontStar = new Font("Segoe UI", 8f, FontStyle.Bold);
             _penGrid = new Pen(MatrixColors.GridLine, 1f);
-            _penDrop = new Pen(Color.FromArgb(0, 120, 215), 2);
+            _penDrop = new Pen(MatrixColors.SelectionBorder, 2);
             _penCatBorder = new Pen(Color.FromArgb(128, 128, 128));
-            _penScrollTrack = new Pen(Color.FromArgb(210, 210, 210), 1f);
-            _brushWhite = new SolidBrush(Color.White);
+            _penScrollTrack = new Pen(MatrixColors.GridLine, 1f);
+            _brushWhite = new SolidBrush(MatrixColors.PaneBack);
             _brushScrollThumb = new SolidBrush(Color.FromArgb(160, 180, 180, 180));
             _brushMit = new SolidBrush(Color.FromArgb(230, 170, 20));
             _brushAsk = new SolidBrush(Color.FromArgb(220, 100, 20));
@@ -291,7 +291,7 @@ namespace TaskCracker.Addin.UI
             g.SmoothingMode = SmoothingMode.None;
             g.PixelOffsetMode = PixelOffsetMode.None;
             g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-            g.Clear(Color.White);
+            g.Clear(MatrixColors.PaneBack);
             if (_cols.Count == 0 || _rows.Count == 0) return;
 
             int gridW = Math.Max(200, ClientSize.Width - RowLabelWidth);
@@ -325,7 +325,7 @@ namespace TaskCracker.Addin.UI
                     header = header + "  " + n + "/" + c.WipLimit;
                 else
                     header = header + "  (" + n + ")";
-                Color headerFg = overWip ? Color.FromArgb(180, 40, 40) : Color.FromArgb(50, 50, 50);
+                Color headerFg = overWip ? MatrixColors.HeaderTextWip : MatrixColors.HeaderText;
                 TextRenderer.DrawText(g, header, _fontHeader, Rectangle.Round(rect), headerFg,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
@@ -548,19 +548,17 @@ namespace TaskCracker.Addin.UI
             {
                 if (hot)
                 {
-                    using (var trackBrush = new SolidBrush(Color.FromArgb(40, 0, 0, 0)))
+                    using (var trackBrush = new SolidBrush(MatrixColors.ScrollTrack))
                         g.FillRectangle(trackBrush, track);
                 }
                 else
                 {
-                    // Idle hairline вЂ” barely visible, original aesthetic
+                    // Idle hairline — barely visible, original aesthetic
                     float mid = track.X + track.Width / 2f;
                     g.DrawLine(_penScrollTrack, mid, track.Y, mid, track.Bottom);
                 }
 
-                Color thumbColor = hot
-                    ? Color.FromArgb(200, 120, 120, 120)
-                    : Color.FromArgb(140, 160, 160, 160);
+                Color thumbColor = hot ? MatrixColors.ScrollThumbHot : MatrixColors.ScrollThumb;
                 using (var tb = new SolidBrush(thumbColor))
                 using (GraphicsPath path = RoundRect(thumb, hot ? 3f : 1.5f))
                     g.FillPath(tb, path);
@@ -638,9 +636,21 @@ namespace TaskCracker.Addin.UI
                 sf.Alignment = StringAlignment.Center;
                 sf.LineAlignment = StringAlignment.Center;
                 RectangleF r = new RectangleF(-rect.Height / 2f, -rect.Width / 2f, rect.Height, rect.Width);
-                g.DrawString(text, _fontItem, Brushes.Black, r, sf);
+                using (var brush = new SolidBrush(MatrixColors.Text))
+                    g.DrawString(text, _fontItem, brush, r, sf);
             }
             g.Restore(state);
+        }
+
+        /// <summary>Refresh pens/brushes after theme change.</summary>
+        public void ApplyTheme()
+        {
+            BackColor = MatrixColors.PaneBack;
+            _penGrid.Color = MatrixColors.GridLine;
+            _penDrop.Color = MatrixColors.SelectionBorder;
+            _penScrollTrack.Color = MatrixColors.GridLine;
+            _brushWhite.Color = MatrixColors.PaneBack;
+            Invalidate();
         }
 
         static Color HeaderBackFor(MatrixColumn c)
@@ -649,10 +659,10 @@ namespace TaskCracker.Addin.UI
             if (c.Period == PeriodType.Overdue) return MatrixColors.OverdueHeader;
             if (c.Period == PeriodType.EarlierWeek) return MatrixColors.EarlierHeader;
             if (c.IsToday || c.Period == PeriodType.Today) return MatrixColors.TodayHeader;
-            if (c.Period == PeriodType.EisenhowerDo) return Color.FromArgb(255, 220, 220);
-            if (c.Period == PeriodType.EisenhowerSchedule) return Color.FromArgb(255, 245, 200);
-            if (c.Period == PeriodType.EisenhowerDelegate) return Color.FromArgb(220, 240, 220);
-            if (c.Period == PeriodType.EisenhowerEliminate) return Color.FromArgb(220, 230, 245);
+            if (c.Period == PeriodType.EisenhowerDo) return MatrixColors.EisenhowerDo;
+            if (c.Period == PeriodType.EisenhowerSchedule) return MatrixColors.EisenhowerSchedule;
+            if (c.Period == PeriodType.EisenhowerDelegate) return MatrixColors.EisenhowerDelegate;
+            if (c.Period == PeriodType.EisenhowerEliminate) return MatrixColors.EisenhowerEliminate;
             return MatrixColors.HeaderBack;
         }
 
@@ -720,7 +730,7 @@ namespace TaskCracker.Addin.UI
             bool over = object.ReferenceEquals(task, _hoverTask);
             bool sel = object.ReferenceEquals(task, _selected);
             bool canceled = IsCanceled(task) || task.Complete || task.State == TaskState.Completed;
-            Color back = canceled ? Color.FromArgb(249, 194, 194) : ItemBack(rowImp, over || sel);
+            Color back = canceled ? MatrixColors.CanceledItem : ItemBack(rowImp, over || sel);
             Color border = sel ? MatrixColors.SelectionBorder : (canceled ? MatrixColors.HighItemBorder : ItemBorder(rowImp));
             using (SolidBrush b = new SolidBrush(back))
                 g.FillRectangle(b, rect);
@@ -1434,8 +1444,8 @@ namespace TaskCracker.Addin.UI
                 Font = new Font("Segoe UI", 8.25f),
                 Text = task.Subject ?? "",
                 Bounds = Rectangle.Round(itemRect),
-                BackColor = Color.White,
-                ForeColor = Color.Black,
+                BackColor = MatrixColors.SearchBack,
+                ForeColor = MatrixColors.Text,
                 Margin = Padding.Empty
             };
             _editBox.KeyDown += EditBox_KeyDown;

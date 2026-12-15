@@ -32,6 +32,8 @@ namespace TaskCracker.Addin.Services
         public bool ShowAssignee = false;
         public bool ShowTaskState = false;
         public bool AutoHideOverdueColumn = true;
+        /// <summary>Dark pane theme matching Classic Outlook dark gray chrome.</summary>
+        public bool UseDarkTheme = false;
         public bool HideNavigationButton = false;
         /// <summary>View switcher in pane footer (default). False = top chrome like classic TaskCracker.</summary>
         public bool ViewSwitcherInFooter = true;
@@ -96,6 +98,7 @@ namespace TaskCracker.Addin.Services
                 s.ShowAssignee = ReadBool(json, "ShowAssignee", s.ShowAssignee);
                 s.ShowTaskState = ReadBool(json, "ShowTaskState", s.ShowTaskState);
                 s.AutoHideOverdueColumn = ReadBool(json, "AutoHideOverdueColumn", s.AutoHideOverdueColumn);
+                s.UseDarkTheme = ReadBool(json, "UseDarkTheme", s.UseDarkTheme);
                 s.HideNavigationButton = ReadBool(json, "HideNavigationButton", s.HideNavigationButton);
                 s.ViewSwitcherInFooter = ReadBool(json, "ViewSwitcherInFooter", s.ViewSwitcherInFooter);
                 s.LimitItems = ReadBool(json, "LimitItems", s.LimitItems);
@@ -145,6 +148,7 @@ namespace TaskCracker.Addin.Services
                 Write(sb, "ShowAssignee", ShowAssignee, false);
                 Write(sb, "ShowTaskState", ShowTaskState, false);
                 Write(sb, "AutoHideOverdueColumn", AutoHideOverdueColumn, false);
+                Write(sb, "UseDarkTheme", UseDarkTheme, false);
                 Write(sb, "HideNavigationButton", HideNavigationButton, false);
                 Write(sb, "ViewSwitcherInFooter", ViewSwitcherInFooter, false);
                 Write(sb, "LimitItems", LimitItems, false);

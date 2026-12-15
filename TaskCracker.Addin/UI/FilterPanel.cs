@@ -22,8 +22,8 @@ namespace TaskCracker.Addin.UI
         public event Action Changed;
         public FilterState State { get { return _state; } }
 
-        static readonly Color PanelBack = Color.FromArgb(250, 250, 250);
-        static readonly Color LabelFg = Color.FromArgb(30, 30, 30);
+        static Color PanelBack { get { return MatrixColors.FilterBack; } }
+        static Color LabelFg { get { return MatrixColors.LabelFg; } }
 
         public FilterPanel()
         {
@@ -56,6 +56,50 @@ namespace TaskCracker.Addin.UI
         {
             bool v;
             return _checkMemory.TryGetValue(key, out v) ? v : def;
+        }
+
+        public void ApplyTheme()
+        {
+            BackColor = PanelBack;
+            ForeColor = LabelFg;
+            _host.BackColor = PanelBack;
+            _host.ForeColor = LabelFg;
+            ApplyThemeRecursive(_host);
+            Invalidate(true);
+        }
+
+        static void ApplyThemeRecursive(Control root)
+        {
+            if (root == null) return;
+            foreach (Control c in root.Controls)
+            {
+                if (c is LinkLabel)
+                {
+                    var ll = (LinkLabel)c;
+                    ll.LinkColor = MatrixColors.Link;
+                    ll.ActiveLinkColor = MatrixColors.Link;
+                    ll.BackColor = PanelBack;
+                }
+                else if (c is CheckBox || c is Label || c is ComboBox)
+                {
+                    if (!(c is ComboBox))
+                    {
+                        c.ForeColor = LabelFg;
+                        c.BackColor = PanelBack;
+                    }
+                    else
+                    {
+                        c.ForeColor = LabelFg;
+                        c.BackColor = MatrixColors.SearchBack;
+                    }
+                }
+                else if (c is Panel || c is FlowLayoutPanel)
+                {
+                    c.BackColor = PanelBack;
+                    c.ForeColor = LabelFg;
+                }
+                ApplyThemeRecursive(c);
+            }
         }
 
         /// <param name="raiseChanged">False when called from ReloadCore — avoids meetings/completed empty-load re-entry loop.</param>
@@ -323,7 +367,7 @@ namespace TaskCracker.Addin.UI
             {
                 Text = I18n.FilterNone,
                 AutoSize = true,
-                LinkColor = Color.FromArgb(0, 102, 204),
+                LinkColor = MatrixColors.Link,
                 Tag = "none:" + groupKey,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
@@ -332,7 +376,7 @@ namespace TaskCracker.Addin.UI
             {
                 Text = I18n.FilterAll,
                 AutoSize = true,
-                LinkColor = Color.FromArgb(0, 102, 204),
+                LinkColor = MatrixColors.Link,
                 Tag = "all:" + groupKey,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
