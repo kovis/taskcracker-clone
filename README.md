@@ -32,12 +32,14 @@ Fully quit Classic Outlook, then start it again. Ribbon tab **TASKCRACKER**.
 
 ### Installer
 
+Download **Setup.exe** from [Releases](https://github.com/kovis/taskcracker-clone/releases) (recommended).
+
+To build locally (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
+
 ```powershell
 cd packaging
 .\Build-Release.ps1 -Version 1.0.0
 ```
-
-Produces `dist\TaskCrackerClone-Setup-1.0.0.exe` (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+).
 
 ## Use
 
