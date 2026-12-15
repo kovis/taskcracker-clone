@@ -13,14 +13,6 @@
 
 ---
 
-## Screenshots
-
-![Matrix in Classic Outlook](docs/screenshots/matrix-outlook.png)
-
-![Statuses / Kanban view with filters](docs/screenshots/matrix-statuses.png)
-
----
-
 ## Download / Скачать
 
 → **[Setup.exe (Windows)](https://github.com/kovis/taskcracker-clone/releases/latest)** — per-user install, no admin.
