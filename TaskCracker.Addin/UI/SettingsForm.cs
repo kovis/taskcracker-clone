@@ -13,6 +13,7 @@ namespace TaskCracker.Addin.UI
         const string PublisherUrl = "https://kovis.app/";
         const string SupportEmail = "hello@kovis.app";
         const string GitHubUrl = "https://github.com/kovis/taskcracker-clone";
+        const string DonateUrl = "https://pay.cloudtips.ru/p/93c9f42e";
 
         readonly AppSettings _s;
         readonly Panel _nav;
@@ -270,8 +271,7 @@ namespace TaskCracker.Addin.UI
             y = AddAboutLabel(p, I18n.AboutEmail + ":", y, false);
             y = AddLink(p, SupportEmail, "mailto:" + SupportEmail, y);
             y += 12;
-            // Donate lands on the site until a dedicated URL is provided.
-            y = AddLink(p, I18n.AboutDonate + " → kovis.app", PublisherUrl, y);
+            y = AddLink(p, I18n.AboutDonate, DonateUrl, y);
             return p;
         }
 

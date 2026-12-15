@@ -53,3 +53,4 @@ Produces `dist\TaskCrackerClone-Setup-1.0.0.exe` (needs [Inno Setup](https://jrs
 
 - Website: [kovis.app](https://kovis.app/)  
 - Email: [hello@kovis.app](mailto:hello@kovis.app)  
+- Donate: [CloudTips](https://pay.cloudtips.ru/p/93c9f42e)  
