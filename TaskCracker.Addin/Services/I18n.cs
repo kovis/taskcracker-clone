@@ -113,8 +113,8 @@ namespace TaskCracker.Addin.Services
             get
             {
                 return T(
-                    "Unofficial independent add-in. Not affiliated with the original TaskCracker product or its authors.",
-                    "Неофициальное независимое дополнение. Не связано с оригинальным TaskCracker и его авторами.");
+                    "Unofficial independent open-source add-in (MIT). Eisenhower task matrix for Classic Outlook. Not affiliated with the original TaskCracker product or its authors.",
+                    "Неофициальное независимое open-source дополнение (MIT). Матрица задач Эйзенхауэра для классического Outlook. Не связано с оригинальным TaskCracker и его авторами.");
             }
         }
         public static string AboutWebsite { get { return T("Website", "Сайт"); } }

@@ -1,58 +1,92 @@
-# TaskCracker Clone
+# TaskCracker Clone — Eisenhower matrix for Classic Outlook
 
-Classic Outlook **COM add-in** — Eisenhower urgency/importance matrix for tasks.
+**Free & open-source** COM add-in for **Microsoft Outlook** (Windows): manage tasks on an **Eisenhower urgency × importance matrix** — overdue, today, tomorrow, this week, and later.
 
-Unofficial independent project by [Kovis](https://kovis.app/). Not affiliated with the original TaskCracker product or its authors.
+> Неофициальный независимый проект [Kovis](https://kovis.app/). Не связан с оригинальным TaskCracker и его авторами.  
+> Unofficial independent project by Kovis. **Not affiliated** with the original TaskCracker product.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/kovis/taskcracker-clone)](https://github.com/kovis/taskcracker-clone/releases)
+[![Downloads](https://img.shields.io/github/downloads/kovis/taskcracker-clone/total)](https://github.com/kovis/taskcracker-clone/releases)
 
-## Features
+**Keywords / ключи:** Outlook add-in · COM add-in · матрица Эйзенхауэра · задачи Outlook · TaskCracker alternative · GTD · productivity · Classic Outlook · матрица задач · важность и срок
 
-- Rows: High / Medium / Low importance  
-- Columns (TaskCracker view): Overdue · Today · Tomorrow · This Week · Next Week · Later  
-- Views: TaskCracker · Today · Work Week · Week · Statuses  
-- Drag-and-drop updates Outlook task **Importance** + **Due date**  
-- Filters: accounts/mailboxes, categories, object types, status, MIT  
-- Per-user install (`%LOCALAPPDATA%\TaskCrackerClone`) — no admin required  
+---
 
-## Requirements
+## Screenshots
+
+![Matrix in Classic Outlook](docs/screenshots/matrix-outlook.png)
+
+![Statuses / Kanban view with filters](docs/screenshots/matrix-statuses.png)
+
+---
+
+## Download / Скачать
+
+→ **[Setup.exe (Windows)](https://github.com/kovis/taskcracker-clone/releases/latest)** — per-user install, no admin.
+
+Close Outlook before installing. Works with **Classic Outlook** (desktop Win32), not the new Outlook Store app.
+
+Поддержите разработку: [CloudTips](https://pay.cloudtips.ru/p/93c9f42e) · сайт [kovis.app](https://kovis.app/) · [hello@kovis.app](mailto:hello@kovis.app)
+
+---
+
+## Features / Возможности
+
+| EN | RU |
+|----|----|
+| Importance × due-date matrix | Матрица важность × срок |
+| Views: TaskCracker, Today, Work Week, Week, Statuses | Виды: TaskCracker, Сегодня, Рабочая неделя, Неделя, Статусы |
+| Drag-and-drop updates Importance + Due date | Drag-and-drop меняет важность и срок в Outlook |
+| Filters: mailboxes, categories, types, status, MIT | Фильтры: ящики, категории, типы, статус, MIT |
+| Flagged mail & calendar items (optional) | Письма с флагом и встречи (опционально) |
+| Install to `%LOCALAPPDATA%` (HKCU) | Установка в профиль пользователя без админа |
+
+---
+
+## Requirements / Требования
 
 - Windows 10/11 x64  
-- Classic Outlook (desktop Win32) — **not** the new Outlook Store app  
+- Classic Outlook (Win32)  
 - .NET Framework 4.8  
 
-## Build & register
+---
+
+## Build from source
 
 ```powershell
 .\build.ps1
 .\register.ps1
 ```
 
-Fully quit Classic Outlook, then start it again. Ribbon tab **TASKCRACKER**.
+Quit Outlook completely, then start it again → ribbon tab **TASKCRACKER**.
 
-### Installer
-
-Download **Setup.exe** from [Releases](https://github.com/kovis/taskcracker-clone/releases) (recommended).
-
-To build locally (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
+Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
 .\Build-Release.ps1 -Version 1.0.0
 ```
 
-## Use
+---
 
-1. Ribbon **TASKCRACKER** → open the task pane  
-2. Switch views: Today / Work Week / Week / Statuses  
-3. Double-click empty cell → new task; drag between cells; context menu → Complete / Rename / Delete / Open  
+## Russian blurb (для каталогов и статей)
+
+**TaskCracker Clone** — бесплатное открытое дополнение для классического Outlook: матрица задач по важности и сроку (метод Эйзенхауэра / GTD). Альтернатива коммерческому TaskCracker без сервера лицензий. Установка на пользователя, исходники на GitHub (MIT).
+
+Поиск: аддон Outlook матрица задач, Eisenhower matrix Outlook, TaskCracker аналог, COM add-in задачи, матрица Эйзенхауэра Outlook.
+
+Подробнее: [docs/DISCOVERABILITY.md](docs/DISCOVERABILITY.md)
+
+---
 
 ## License
 
-[MIT](LICENSE) © 2026 Kovis
+[MIT](LICENSE) © 2026 [Kovis](https://kovis.app/)
 
-## Support
+## Links
 
-- Website: [kovis.app](https://kovis.app/)  
-- Email: [hello@kovis.app](mailto:hello@kovis.app)  
-- Donate: [CloudTips](https://pay.cloudtips.ru/p/93c9f42e)  
+- Releases: https://github.com/kovis/taskcracker-clone/releases  
+- Website: https://kovis.app/  
+- Support: hello@kovis.app  
+- Donate: https://pay.cloudtips.ru/p/93c9f42e  
