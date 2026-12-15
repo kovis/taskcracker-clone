@@ -287,6 +287,7 @@ namespace TaskCracker.Addin.UI
 
             y = AddAboutLabel(p, I18n.AboutAppName, y, true);
             y = AddAboutLabel(p, string.Format(I18n.AboutVersion, ver), y, false);
+            y = AddAboutLabel(p, I18n.AboutVersionLineage, y, false);
             y = AddAboutLabel(p, I18n.AboutPublisher, y, false);
             y = AddAboutLabel(p, "© 2026 Kovis · MIT License", y, false);
             y += 8;

@@ -1,6 +1,9 @@
-TaskCracker Clone — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
+TaskCracker Clone 2.4.0 — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
 
-Бесплатно · MIT · https://github.com/kovis/taskcracker-clone
+Продолжение нумерации оригинала TaskCracker for Outlook (последняя 2.3).
+Неофициальный независимый проект Kovis (MIT).
+
+Бесплатно · https://github.com/kovis/taskcracker-clone
 Сайт: https://kovis.app/ · Поддержка: hello@kovis.app
 Донат: https://pay.cloudtips.ru/p/93c9f42e
 

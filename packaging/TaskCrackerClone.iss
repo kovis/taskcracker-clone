@@ -9,12 +9,13 @@
 ;
 ; Build:
 ;   cd packaging
-;   .\Build-Release.ps1 -Version 1.0.0
+;   .\Build-Release.ps1 -Version 2.4.0
 ;   & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" TaskCrackerClone.iss
 ; Download Inno: https://jrsoftware.org/isinfo.php
 
 #define MyAppName "TaskCracker Clone"
-#define MyAppVersion "1.0.0"
+; Original TaskCracker for Outlook ended at 2.3 — clone continues as 2.4.x
+#define MyAppVersion "2.4.0"
 #define MyAppPublisher "Kovis"
 ; ISPP concat — nested {#MyAppVersion} inside a string define is not expanded on Inno 7
 #define StageDir "..\dist\TaskCrackerClone-" + MyAppVersion

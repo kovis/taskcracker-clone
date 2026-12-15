@@ -57,7 +57,7 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 1.0.0
+.\Build-Release.ps1 -Version 2.4.0
 ```
 
 ---
@@ -71,6 +71,10 @@ cd packaging
 Подробнее: [docs/DISCOVERABILITY.md](docs/DISCOVERABILITY.md)
 
 ---
+
+## Version
+
+**2.4.0** — continues the numbering of the original *TaskCracker for Outlook* (last official build **2.3**). This is an independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 

@@ -126,6 +126,15 @@ namespace TaskCracker.Addin.Services
         public static string SettingsAbout { get { return T("About", "О программе"); } }
         public static string AboutAppName { get { return T("TaskCracker Clone", "TaskCracker Clone"); } }
         public static string AboutVersion { get { return T("Version {0}", "Версия {0}"); } }
+        public static string AboutVersionLineage
+        {
+            get
+            {
+                return T(
+                    "Continues original TaskCracker for Outlook 2.3 → 2.4.x",
+                    "Продолжение линии оригинала TaskCracker for Outlook 2.3 → 2.4.x");
+            }
+        }
         public static string AboutPublisher { get { return T("Publisher: Kovis", "Издатель: Kovis"); } }
         public static string AboutDisclaimer
         {
