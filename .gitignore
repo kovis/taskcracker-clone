@@ -1,0 +1,30 @@
+# Build outputs
+bin/
+obj/
+dist/
+*.user
+*.suo
+*.cache
+*.pdb
+*.exe
+!packaging/**
+
+# Local deploy / locks
+*.dll.new
+*.dll.old
+*.log
+smoke-result.txt
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
+*.swp
+
+# Secrets / local
+*.pfx
+*.snk
+.env
+.env.*
+settings.json

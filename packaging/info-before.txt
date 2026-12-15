@@ -1,0 +1,9 @@
+TaskCracker Clone — матрица срочности / важности для Classic Outlook.
+
+Нужно:
+• Classic Outlook (не новое приложение Outlook из Store)
+• .NET Framework 4.8
+• Закрытый Outlook на время установки
+
+Установка без прав администратора (в профиль пользователя).
+После установки откройте Outlook → вкладка TASKCRACKER.
