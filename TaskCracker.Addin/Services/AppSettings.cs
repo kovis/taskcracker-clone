@@ -55,6 +55,14 @@ namespace TaskCracker.Addin.Services
         /// <summary>Snooze — always on.</summary>
         public bool EnableSnooze = true;
         public const int MitMaxCount = 3;
+        /// <summary>WIP soft limit for Status «In progress» (0 = off).</summary>
+        public int WipInProgress = 5;
+        /// <summary>WIP soft limit for Status «Waiting» (0 = off).</summary>
+        public int WipWaiting = 0;
+        /// <summary>WIP soft limit for Eisenhower «Do First» (0 = off).</summary>
+        public int WipDoFirst = 5;
+        /// <summary>Last filter preset id: all | focus | mit | waiting | mail.</summary>
+        public string FilterPreset = "all";
 
         public DateTime? CompletedSinceUtc
         {
@@ -105,6 +113,10 @@ namespace TaskCracker.Addin.Services
                 s.EnableMitFocus = true;
                 s.EnableWaitingFollowUp = true;
                 s.EnableSnooze = true;
+                s.WipInProgress = ReadInt(json, "WipInProgress", s.WipInProgress);
+                s.WipWaiting = ReadInt(json, "WipWaiting", s.WipWaiting);
+                s.WipDoFirst = ReadInt(json, "WipDoFirst", s.WipDoFirst);
+                s.FilterPreset = ReadString(json, "FilterPreset", s.FilterPreset);
             }
             catch { }
             return s;
@@ -146,7 +158,11 @@ namespace TaskCracker.Addin.Services
                 Write(sb, "CompletedLookbackDays", CompletedLookbackDays, false);
                 Write(sb, "EnableMitFocus", EnableMitFocus, false);
                 Write(sb, "EnableWaitingFollowUp", EnableWaitingFollowUp, false);
-                Write(sb, "EnableSnooze", EnableSnooze, true);
+                Write(sb, "EnableSnooze", EnableSnooze, false);
+                Write(sb, "WipInProgress", WipInProgress, false);
+                Write(sb, "WipWaiting", WipWaiting, false);
+                Write(sb, "WipDoFirst", WipDoFirst, false);
+                Write(sb, "FilterPreset", FilterPreset ?? "all", true);
                 sb.AppendLine("}");
                 File.WriteAllText(PathFile, sb.ToString(), Encoding.UTF8);
             }

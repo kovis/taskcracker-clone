@@ -274,6 +274,42 @@ namespace TaskCracker.Addin
             ApplyView(ViewType.Status);
         }
 
+        public void OnViewEisenhower(IRibbonControl control)
+        {
+            Log("Ribbon OnViewEisenhower", null);
+            EnsurePane(true);
+            ApplyView(ViewType.Eisenhower);
+        }
+
+        public void OnMailToMatrix(IRibbonControl control)
+        {
+            Log("Ribbon OnMailToMatrix", null);
+            try
+            {
+                EnsurePane(true);
+                if (_control == null && MatrixPaneControl.Active != null && !MatrixPaneControl.Active.IsDisposed)
+                    _control = MatrixPaneControl.Active;
+                int n = 0;
+                if (_control != null)
+                    n = _control.AddSelectedMailToMatrix();
+                else if (_svc != null)
+                {
+                    n = _svc.AddSelectedMailToMatrix();
+                    EnsurePane(true);
+                    if (_control != null) _control.Reload();
+                }
+                if (n <= 0)
+                    System.Windows.Forms.MessageBox.Show(I18n.MailToMatrixNone, "TaskCracker",
+                        System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Information);
+                else
+                    Log("OnMailToMatrix added=" + n, null);
+            }
+            catch (Exception ex)
+            {
+                Log("OnMailToMatrix EX", ex);
+            }
+        }
+
         void ApplyView(ViewType view)
         {
             try
@@ -520,7 +556,10 @@ namespace TaskCracker.Addin
                 "<button id=\"btnViewWorkWeek\" label=\"Work Week\" onAction=\"OnViewWorkWeek\"/>" +
                 "<button id=\"btnViewWeek\" label=\"Week\" onAction=\"OnViewWeek\"/>" +
                 "<button id=\"btnViewStatus\" label=\"Status\" onAction=\"OnViewStatus\"/>" +
+                "<button id=\"btnViewEisenhower\" label=\"Eisenhower\" onAction=\"OnViewEisenhower\"/>" +
                 "<button id=\"btnRefresh\" label=\"Refresh\" onAction=\"OnRefresh\"/>" +
+                "</group><group id=\"grpMail\" label=\"Mail\">" +
+                "<button id=\"btnMailToMatrix\" label=\"To matrix\" size=\"large\" onAction=\"OnMailToMatrix\" imageMso=\"CreateTask\"/>" +
                 "</group><group id=\"grpSetup\" label=\"Setup\">" +
                 "<button id=\"btnSettings\" label=\"Settings\" onAction=\"OnSettings\"/>" +
                 "</group></tab></tabs></ribbon></customUI>";

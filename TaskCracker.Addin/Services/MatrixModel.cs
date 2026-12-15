@@ -40,7 +40,15 @@ namespace TaskCracker.Addin.Services
         StateInProgress = 21,
         StateWaiting = 22,
         StateDeferred = 23,
-        StateCompleted = 24
+        StateCompleted = 24,
+        /// <summary>Eisenhower: Do First (urgent + important).</summary>
+        EisenhowerDo = 30,
+        /// <summary>Eisenhower: Schedule (important, not urgent).</summary>
+        EisenhowerSchedule = 31,
+        /// <summary>Eisenhower: Delegate (urgent, not important).</summary>
+        EisenhowerDelegate = 32,
+        /// <summary>Eisenhower: Eliminate (neither).</summary>
+        EisenhowerEliminate = 33
     }
 
     public enum ImportanceLevel
@@ -80,6 +88,9 @@ namespace TaskCracker.Addin.Services
         public bool IsToday;
         public bool IsStatusColumn;
         public TaskState Status;
+        public bool IsEisenhowerColumn;
+        /// <summary>0 = unlimited. Soft WIP cap for status / Eisenhower boards.</summary>
+        public int WipLimit;
     }
 
     public sealed class MatrixRow
@@ -285,6 +296,11 @@ namespace TaskCracker.Addin.Services
             return view == ViewType.Status;
         }
 
+        public static bool IsEisenhowerBoard(ViewType view)
+        {
+            return view == ViewType.Eisenhower;
+        }
+
         public static IList<MatrixColumn> BuildColumns(ViewType view, bool hasOverdue, bool autoHideOverdue, DateTime now, int weekOffset = 0)
         {
             bool hideOverdue = autoHideOverdue && !hasOverdue;
@@ -293,30 +309,45 @@ namespace TaskCracker.Addin.Services
             if (view == ViewType.Status)
                 return BuildStatusBoard();
 
+            if (view == ViewType.Eisenhower)
+                return BuildEisenhowerBoard();
+
             if (view == ViewType.Today)
                 return BuildToday(hideOverdue, now, locale);
 
             if (view == ViewType.WorkWeek || view == ViewType.Week)
                 return BuildWeekView(view == ViewType.WorkWeek, hideOverdue, now, weekOffset, locale);
 
-            // TaskCracker (+ Eisenhower fallback): ColumnsManagerTC
             return BuildTaskCracker(hideOverdue, now, locale);
         }
 
         static IList<MatrixColumn> BuildStatusBoard()
         {
+            var s = AppSettings.Inst;
             // Kanban: Not started → In progress → Waiting → Deferred → Completed
             return new List<MatrixColumn>
             {
-                StatusCol("st-ns", PeriodType.StateNotStarted, I18n.StNotStarted, TaskState.NotStarted),
-                StatusCol("st-ip", PeriodType.StateInProgress, I18n.StInProgress, TaskState.InProgress),
-                StatusCol("st-wait", PeriodType.StateWaiting, I18n.StWaiting, TaskState.Waiting),
-                StatusCol("st-def", PeriodType.StateDeferred, I18n.StDeferred, TaskState.Deferred),
-                StatusCol("st-done", PeriodType.StateCompleted, I18n.StCompleted, TaskState.Completed)
+                StatusCol("st-ns", PeriodType.StateNotStarted, I18n.StNotStarted, TaskState.NotStarted, 0),
+                StatusCol("st-ip", PeriodType.StateInProgress, I18n.StInProgress, TaskState.InProgress, s.WipInProgress),
+                StatusCol("st-wait", PeriodType.StateWaiting, I18n.StWaiting, TaskState.Waiting, s.WipWaiting),
+                StatusCol("st-def", PeriodType.StateDeferred, I18n.StDeferred, TaskState.Deferred, 0),
+                StatusCol("st-done", PeriodType.StateCompleted, I18n.StCompleted, TaskState.Completed, 0)
             };
         }
 
-        static MatrixColumn StatusCol(string id, PeriodType p, string title, TaskState state)
+        static IList<MatrixColumn> BuildEisenhowerBoard()
+        {
+            var s = AppSettings.Inst;
+            return new List<MatrixColumn>
+            {
+                EisenhowerCol("ei-do", PeriodType.EisenhowerDo, I18n.EisenhowerDo, s.WipDoFirst),
+                EisenhowerCol("ei-sch", PeriodType.EisenhowerSchedule, I18n.EisenhowerSchedule, 0),
+                EisenhowerCol("ei-del", PeriodType.EisenhowerDelegate, I18n.EisenhowerDelegate, 0),
+                EisenhowerCol("ei-elim", PeriodType.EisenhowerEliminate, I18n.EisenhowerEliminate, 0)
+            };
+        }
+
+        static MatrixColumn StatusCol(string id, PeriodType p, string title, TaskState state, int wip)
         {
             return new MatrixColumn
             {
@@ -328,8 +359,94 @@ namespace TaskCracker.Addin.Services
                 End = DateTime.MaxValue,
                 IsToday = false,
                 IsStatusColumn = true,
-                Status = state
+                Status = state,
+                WipLimit = wip
             };
+        }
+
+        static MatrixColumn EisenhowerCol(string id, PeriodType p, string title, int wip)
+        {
+            return new MatrixColumn
+            {
+                Id = id,
+                Period = p,
+                Title = title,
+                Tip = title,
+                Start = DateTime.MinValue,
+                End = DateTime.MaxValue,
+                IsEisenhowerColumn = true,
+                WipLimit = wip
+            };
+        }
+
+        /// <summary>0=Do, 1=Schedule, 2=Delegate, 3=Eliminate — category A–D first, else urgency×importance.</summary>
+        public static int EisenhowerQuadrant(TaskItem task, DateTime now)
+        {
+            if (task == null) return 3;
+            char letter = AbcdLetter(task.Categories);
+            if (letter == 'A') return 0;
+            if (letter == 'B') return 1;
+            if (letter == 'C') return 2;
+            if (letter == 'D') return 3;
+
+            bool urgent = IsOverdue(task, now) ||
+                (task.DueDate.HasValue && task.DueDate.Value.Date <= StartOfDay(now));
+            bool important = task.Importance == ImportanceLevel.High;
+            if (important && urgent) return 0;
+            if (important && !urgent) return 1;
+            if (!important && urgent) return 2;
+            return 3;
+        }
+
+        public static char AbcdLetter(string categories)
+        {
+            foreach (string c in SplitCategories(categories))
+            {
+                string t = (c ?? "").Trim();
+                if (t.Length == 0) continue;
+                char ch = char.ToUpperInvariant(t[0]);
+                if (ch >= 'A' && ch <= 'D') return ch;
+                string low = t.ToLowerInvariant();
+                if (low.Contains("сделать") || low.Contains("критич") || low.Contains("do now")) return 'A';
+                if (low.Contains("запланир") || low.Contains("стратег") || low.Contains("schedule")) return 'B';
+                if (low.Contains("делег") || low.Contains("контроль") || low.Contains("delegat")) return 'C';
+                if (low.Contains("отлож") || low.Contains("исключ") || low.Contains("postpone")) return 'D';
+            }
+            return '\0';
+        }
+
+        public static string FindAbcdCategoryName(IList<string> master, char letter)
+        {
+            if (master != null)
+            {
+                foreach (string c in master)
+                {
+                    if (string.IsNullOrWhiteSpace(c)) continue;
+                    string t = c.Trim();
+                    if (t.Length > 0 && char.ToUpperInvariant(t[0]) == letter)
+                        return t;
+                }
+            }
+            switch (letter)
+            {
+                case 'A': return I18n.CatA;
+                case 'B': return I18n.CatB;
+                case 'C': return I18n.CatC;
+                case 'D': return I18n.CatD;
+                default: return null;
+            }
+        }
+
+        public static char LetterForEisenhowerPeriod(PeriodType p)
+        {
+            switch (p)
+            {
+                case PeriodType.EisenhowerDo: return 'A';
+                case PeriodType.EisenhowerSchedule: return 'B';
+                case PeriodType.EisenhowerDelegate: return 'C';
+                case PeriodType.EisenhowerEliminate: return 'D';
+                default: return '\0';
+            }
         }
 
         static IList<MatrixColumn> BuildToday(bool hideOverdue, DateTime now, CultureInfo locale)
@@ -470,6 +587,12 @@ namespace TaskCracker.Addin.Services
                     if (c.IsStatusColumn && c.Status == st) return c.Id;
                 return columns[0].Id;
             }
+            if (columns[0].IsEisenhowerColumn)
+            {
+                int q = EisenhowerQuadrant(task, now);
+                if (q >= 0 && q < columns.Count) return columns[q].Id;
+                return columns[0].Id;
+            }
 
             DateTime point = task.DueDate ?? DateTime.MaxValue.Date;
             // Later column uses MaxValue end — undated tasks go to Later / last column
@@ -513,8 +636,27 @@ namespace TaskCracker.Addin.Services
                 case PeriodType.StateDeferred:
                 case PeriodType.StateCompleted:
                     return null; // status board — due date unchanged / undated
+                case PeriodType.EisenhowerDo:
+                case PeriodType.EisenhowerDelegate:
+                    return StartOfDay(now); // urgent → today
+                case PeriodType.EisenhowerSchedule:
+                    return GetWeek(now, 0).LastWorkDay;
+                case PeriodType.EisenhowerEliminate:
+                    return null;
                 default:
                     return AddDays(column.End, -1);
+            }
+        }
+
+        public static ImportanceLevel ImportanceForEisenhower(PeriodType p)
+        {
+            switch (p)
+            {
+                case PeriodType.EisenhowerDo:
+                case PeriodType.EisenhowerSchedule:
+                    return ImportanceLevel.High;
+                default:
+                    return ImportanceLevel.Low;
             }
         }
 

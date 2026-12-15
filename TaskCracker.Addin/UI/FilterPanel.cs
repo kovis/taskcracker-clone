@@ -16,6 +16,8 @@ namespace TaskCracker.Addin.UI
         readonly Dictionary<string, bool> _checkMemory = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
         bool _suppress;
         bool _storesReady;
+        ComboBox _presetCombo;
+        bool _presetWiring;
 
         public event Action Changed;
         public FilterState State { get { return _state; } }
@@ -132,6 +134,56 @@ namespace TaskCracker.Addin.UI
             }
         }
 
+        /// <summary>Apply named preset: all | focus | mit | waiting | mail.</summary>
+        public void ApplyPreset(string id, bool raiseChanged = true)
+        {
+            if (string.IsNullOrEmpty(id)) id = "all";
+            CaptureChecks();
+            switch ((id ?? "").ToLowerInvariant())
+            {
+                case "focus":
+                    Remember("tasks", true); Remember("mail", true); Remember("meetings", false);
+                    Remember("contacts", false); Remember("notes", false); Remember("rss", false);
+                    Remember("mine", true); Remember("delegated", false);
+                    Remember("ns", true); Remember("ip", true); Remember("wait", false);
+                    Remember("def", false); Remember("done", false);
+                    Remember("mitOnly", false);
+                    break;
+                case "mit":
+                    Remember("tasks", true); Remember("mail", true); Remember("meetings", false);
+                    Remember("ns", true); Remember("ip", true); Remember("wait", true);
+                    Remember("def", true); Remember("done", false);
+                    Remember("mitOnly", true);
+                    break;
+                case "waiting":
+                    Remember("tasks", true); Remember("mail", true);
+                    Remember("ns", false); Remember("ip", false); Remember("wait", true);
+                    Remember("def", false); Remember("done", false);
+                    Remember("mitOnly", false);
+                    break;
+                case "mail":
+                    Remember("tasks", false); Remember("mail", true); Remember("meetings", false);
+                    Remember("ns", true); Remember("ip", true); Remember("wait", true);
+                    Remember("def", true); Remember("done", false);
+                    Remember("mitOnly", false);
+                    break;
+                default:
+                    id = "all";
+                    Remember("tasks", true); Remember("mail", true); Remember("meetings", false);
+                    Remember("contacts", false); Remember("notes", false); Remember("rss", false);
+                    Remember("mine", true); Remember("delegated", true);
+                    Remember("ns", true); Remember("ip", true); Remember("wait", true);
+                    Remember("def", true); Remember("done", false);
+                    Remember("mitOnly", false);
+                    break;
+            }
+            AppSettings.Inst.FilterPreset = id;
+            try { AppSettings.Inst.Save(false); } catch { }
+            Rebuild();
+            SyncStateFromUi();
+            if (raiseChanged && Changed != null) Changed();
+        }
+
         void Rebuild()
         {
             _suppress = true;
@@ -140,6 +192,8 @@ namespace TaskCracker.Addin.UI
             int y = 4;
             // Prefer fixed sidebar width — ClientSize is often 0 during ctor Rebuild.
             int w = Math.Max(200, Math.Max(Width, _host.ClientSize.Width) - 24);
+
+            y = AddPresetRow(_host, w, y);
 
             y = Section(_host, I18n.Accounts, w, y, "account");
             if (_mailStores.Count == 0)
@@ -186,6 +240,70 @@ namespace TaskCracker.Addin.UI
             _host.ResumeLayout();
             _suppress = false;
             SyncStateFromUi();
+        }
+
+        int AddPresetRow(Control parent, int width, int y)
+        {
+            var lbl = new Label
+            {
+                Text = I18n.FilterPresets,
+                Left = 0,
+                Top = y,
+                AutoSize = true,
+                Font = new Font("Segoe UI Semibold", 8.25f),
+                ForeColor = LabelFg,
+                BackColor = PanelBack
+            };
+            parent.Controls.Add(lbl);
+            y += 18;
+            _presetCombo = new ComboBox
+            {
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Left = 0,
+                Top = y,
+                Width = Math.Max(180, width),
+                Height = 24,
+                Font = new Font("Segoe UI", 8.25f)
+            };
+            _presetCombo.Items.Add(I18n.PresetAll);
+            _presetCombo.Items.Add(I18n.PresetFocus);
+            _presetCombo.Items.Add(I18n.PresetMit);
+            _presetCombo.Items.Add(I18n.PresetWaiting);
+            _presetCombo.Items.Add(I18n.PresetMail);
+            _presetWiring = true;
+            _presetCombo.SelectedIndex = PresetIndex(AppSettings.Inst.FilterPreset);
+            _presetWiring = false;
+            _presetCombo.SelectedIndexChanged += (s, e) =>
+            {
+                if (_suppress || _presetWiring) return;
+                ApplyPreset(PresetIdFromIndex(_presetCombo.SelectedIndex), true);
+            };
+            parent.Controls.Add(_presetCombo);
+            return y + 30;
+        }
+
+        static int PresetIndex(string id)
+        {
+            switch ((id ?? "").ToLowerInvariant())
+            {
+                case "focus": return 1;
+                case "mit": return 2;
+                case "waiting": return 3;
+                case "mail": return 4;
+                default: return 0;
+            }
+        }
+
+        static string PresetIdFromIndex(int i)
+        {
+            switch (i)
+            {
+                case 1: return "focus";
+                case 2: return "mit";
+                case 3: return "waiting";
+                case 4: return "mail";
+                default: return "all";
+            }
         }
 
         int Section(Control parent, string title, int width, int y, string groupKey)

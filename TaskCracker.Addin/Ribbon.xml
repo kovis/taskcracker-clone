@@ -25,7 +25,17 @@
           <button id="btnViewWorkWeek" label="Рабочая неделя" onAction="OnViewWorkWeek" imageMso="CalendarWeek" screentip="Рабочая неделя" supertip="Earlier + Mon–Fri"/>
           <button id="btnViewWeek" label="Неделя" onAction="OnViewWeek" imageMso="CalendarViewWeek" screentip="Неделя" supertip="Earlier + Mon–Sun"/>
           <button id="btnViewStatus" label="Статусы" onAction="OnViewStatus" imageMso="TaskViewTimeline" screentip="Статусы" supertip="Канбан: Не начата / Выполняется / В ожидании / Отложена / Завершена"/>
+          <button id="btnViewEisenhower" label="Эйзенхауэр" onAction="OnViewEisenhower" imageMso="TableDesign" screentip="Эйзенхауэр" supertip="Do First / Schedule / Delegate / Eliminate (категории A–D)"/>
           <button id="btnRefresh" label="Обновить" onAction="OnRefresh" imageMso="Refresh"/>
+        </group>
+        <group id="grpMail" label="Почта">
+          <button id="btnMailToMatrix"
+                  label="В матрицу"
+                  size="large"
+                  onAction="OnMailToMatrix"
+                  imageMso="CreateTask"
+                  screentip="В матрицу"
+                  supertip="Пометить выбранные письма как задачи (сегодня, высокая важность) и показать в матрице"/>
         </group>
         <group id="grpSetup" label="Установка">
           <button id="btnSettings" label="Настройки" onAction="OnSettings" imageMso="PropertySheet" size="large"/>

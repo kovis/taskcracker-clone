@@ -72,6 +72,12 @@ namespace TaskCracker.Addin
             var work = MatrixModel.BuildColumns(ViewType.WorkWeek, true, false, now, 0);
             Ok("WorkWeek Earlier + 5 days", work.Count == 6, "count=" + work.Count);
 
+            var eisen = MatrixModel.BuildColumns(ViewType.Eisenhower, true, false, now, 0);
+            Ok("Eisenhower has 4 columns", eisen.Count == 4, "n=" + eisen.Count);
+            Ok("Eisenhower Do is first", eisen[0].Period == PeriodType.EisenhowerDo, eisen[0].Period.ToString());
+            var status = MatrixModel.BuildColumns(ViewType.Status, true, false, now, 0);
+            Ok("Status WIP on InProgress", status[1].WipLimit == AppSettings.Inst.WipInProgress,
+                "wip=" + status[1].WipLimit);
             var hidden = MatrixModel.BuildColumns(ViewType.TaskCracker, false, true, now, 0);
             Ok("TC auto-hide overdue", !hidden.Any(c => c.Period == PeriodType.Overdue), "count=" + hidden.Count);
         }

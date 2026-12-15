@@ -264,6 +264,19 @@ namespace TaskCracker.Addin.UI
             return ((int)imp) + ":" + colId;
         }
 
+        int CountInColumn(string colId)
+        {
+            int n = 0;
+            if (_rows == null || _cells == null) return 0;
+            foreach (MatrixRow r in _rows)
+            {
+                List<TaskItem> list;
+                if (_cells.TryGetValue(Key(r.Importance, colId), out list) && list != null)
+                    n += list.Count;
+            }
+            return n;
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -298,8 +311,15 @@ namespace TaskCracker.Addin.UI
                 Color headerBack = HeaderBackFor(c);
                 using (SolidBrush b = new SolidBrush(headerBack))
                     g.FillRectangle(b, rect);
-                // Original column headers: caps, regular weight (not bold)
-                TextRenderer.DrawText(g, c.Title.ToUpperInvariant(), _fontHeader, Rectangle.Round(rect), Color.FromArgb(50, 50, 50),
+                int n = CountInColumn(c.Id);
+                string header = c.Title.ToUpperInvariant();
+                bool overWip = c.WipLimit > 0 && n > c.WipLimit;
+                if (c.WipLimit > 0)
+                    header = header + "  " + n + "/" + c.WipLimit;
+                else
+                    header = header + "  (" + n + ")";
+                Color headerFg = overWip ? Color.FromArgb(180, 40, 40) : Color.FromArgb(50, 50, 50);
+                TextRenderer.DrawText(g, header, _fontHeader, Rectangle.Round(rect), headerFg,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             }
 
@@ -622,6 +642,10 @@ namespace TaskCracker.Addin.UI
             if (c.Period == PeriodType.Overdue) return MatrixColors.OverdueHeader;
             if (c.Period == PeriodType.EarlierWeek) return MatrixColors.EarlierHeader;
             if (c.IsToday || c.Period == PeriodType.Today) return MatrixColors.TodayHeader;
+            if (c.Period == PeriodType.EisenhowerDo) return Color.FromArgb(255, 220, 220);
+            if (c.Period == PeriodType.EisenhowerSchedule) return Color.FromArgb(255, 245, 200);
+            if (c.Period == PeriodType.EisenhowerDelegate) return Color.FromArgb(220, 240, 220);
+            if (c.Period == PeriodType.EisenhowerEliminate) return Color.FromArgb(220, 230, 245);
             return MatrixColors.HeaderBack;
         }
 

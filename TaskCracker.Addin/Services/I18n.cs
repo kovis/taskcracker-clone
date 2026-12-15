@@ -28,6 +28,25 @@ namespace TaskCracker.Addin.Services
         public static string ViewWorkWeek { get { return T("Work Week", "Рабочая неделя"); } }
         public static string ViewWeek { get { return T("Week", "Неделя"); } }
         public static string ViewStatus { get { return T("Status", "Статусы"); } }
+        public static string ViewEisenhower { get { return T("Eisenhower", "Эйзенхауэр"); } }
+        public static string EisenhowerDo { get { return T("Do First", "Сделать"); } }
+        public static string EisenhowerSchedule { get { return T("Schedule", "Запланировать"); } }
+        public static string EisenhowerDelegate { get { return T("Delegate", "Делегировать"); } }
+        public static string EisenhowerEliminate { get { return T("Eliminate", "Исключить"); } }
+        public static string MailToMatrix { get { return T("To matrix", "В матрицу"); } }
+        public static string MailToMatrixTip { get { return T("Flag selected mail as tasks for the matrix", "Пометить выбранные письма как задачи для матрицы"); } }
+        public static string MailToMatrixDone { get { return T("Added {0} mail item(s) to the matrix", "В матрицу добавлено писем: {0}"); } }
+        public static string MailToMatrixNone { get { return T("Select one or more mail items first", "Сначала выберите одно или несколько писем"); } }
+        public static string FilterPresets { get { return T("Presets", "Пресеты"); } }
+        public static string PresetAll { get { return T("All (default)", "Все (по умолчанию)"); } }
+        public static string PresetFocus { get { return T("Focus (active tasks)", "Фокус (активные)"); } }
+        public static string PresetMit { get { return T("MIT only", "Только MIT"); } }
+        public static string PresetWaiting { get { return T("Waiting", "В ожидании"); } }
+        public static string PresetMail { get { return T("Flagged mail", "Письма с флагом"); } }
+        public static string SettingsWip { get { return T("WIP limits (0 = off)", "Лимиты WIP (0 = выкл.)"); } }
+        public static string SettingsWipInProgress { get { return T("In progress max", "Макс. «Выполняется»"); } }
+        public static string SettingsWipWaiting { get { return T("Waiting max", "Макс. «В ожидании»"); } }
+        public static string SettingsWipDoFirst { get { return T("Do First max", "Макс. «Сделать»"); } }
         public static string SearchHint { get { return Search; } }
         public static string Ready { get { return T("Ready", "Готово"); } }
         public static string Loading { get { return T("Loading…", "Загрузка…"); } }

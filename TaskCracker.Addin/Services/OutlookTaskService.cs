@@ -1057,6 +1057,87 @@ namespace TaskCracker.Addin.Services
         }
 
         /// <summary>
+        /// Flag selected explorer mail as follow-up tasks (today) so they appear on the matrix.
+        /// Returns how many mail items were updated.
+        /// </summary>
+        public virtual int AddSelectedMailToMatrix()
+        {
+            if (_app == null) return 0;
+            Outlook.Explorer explorer = null;
+            Outlook.Selection selection = null;
+            int count = 0;
+            try
+            {
+                explorer = _app.ActiveExplorer();
+                if (explorer == null) return 0;
+                selection = explorer.Selection;
+                if (selection == null || selection.Count < 1) return 0;
+                string catA = MatrixModel.FindAbcdCategoryName(ListCategories(), 'A');
+                for (int i = 1; i <= selection.Count; i++)
+                {
+                    object raw = null;
+                    Outlook.MailItem mail = null;
+                    try
+                    {
+                        raw = selection[i];
+                        mail = raw as Outlook.MailItem;
+                        if (mail == null) continue;
+                        try { mail.MarkAsTask(Outlook.OlMarkInterval.olMarkToday); } catch { }
+                        try
+                        {
+                            mail.TaskDueDate = MatrixModel.StartOfDay(DateTime.Now);
+                        }
+                        catch { }
+                        try { mail.Importance = Outlook.OlImportance.olImportanceHigh; } catch { }
+                        if (!string.IsNullOrEmpty(catA))
+                        {
+                            try
+                            {
+                                mail.Categories = ReplaceAbcdCategory(mail.Categories, catA);
+                            }
+                            catch { }
+                        }
+                        mail.Save();
+                        count++;
+                    }
+                    catch (Exception ex)
+                    {
+                        AddinLog.Error("AddSelectedMailToMatrix item", ex);
+                    }
+                    finally
+                    {
+                        if (!ReferenceEquals(raw, mail)) Release(raw);
+                        Release(mail);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                AddinLog.Error("AddSelectedMailToMatrix", ex);
+            }
+            finally
+            {
+                Release(selection);
+                Release(explorer);
+            }
+            return count;
+        }
+
+        static string ReplaceAbcdCategory(string current, string abcdCategory)
+        {
+            if (string.IsNullOrWhiteSpace(abcdCategory)) return current ?? "";
+            var kept = new List<string>();
+            foreach (string c in MatrixModel.SplitCategories(current))
+            {
+                char L = MatrixModel.AbcdLetter(c);
+                if (L >= 'A' && L <= 'D') continue;
+                kept.Add(c);
+            }
+            kept.Insert(0, abcdCategory.Trim());
+            return string.Join(", ", kept.ToArray());
+        }
+
+        /// <summary>
         /// Original TaskCracker: open Outlook's native Task inspector (pre-filled importance / due / status).
         /// Modal Display — returns mapped item if user saved, otherwise null.
         /// </summary>

@@ -30,6 +30,7 @@ namespace TaskCracker.Addin.UI
         CheckBox _autoHide, _hideNav, _viewInFooter, _limitItems, _enableLog, _showPst;
         ComboBox _lang;
         ComboBox _completedLookback;
+        NumericUpDown _wipInProgress, _wipWaiting, _wipDoFirst;
 
         public SettingsForm(AppSettings settings)
         {
@@ -223,7 +224,37 @@ namespace TaskCracker.Addin.UI
             _completedLookback.Items.Add(I18n.SettingsCompletedTwoWeeks);  // 14
             _completedLookback.Items.Add(I18n.SettingsCompletedUnlimited); // 0
             p.Controls.Add(_completedLookback);
+            y += 36;
+            y = AddSection(p, I18n.SettingsWip, y);
+            _wipInProgress = AddWip(p, I18n.SettingsWipInProgress, ref y);
+            _wipWaiting = AddWip(p, I18n.SettingsWipWaiting, ref y);
+            _wipDoFirst = AddWip(p, I18n.SettingsWipDoFirst, ref y);
             return p;
+        }
+
+        static NumericUpDown AddWip(Panel p, string caption, ref int y)
+        {
+            var lbl = new Label
+            {
+                Text = caption,
+                Left = 8,
+                Top = y + 2,
+                AutoSize = true,
+                MaximumSize = new Size(260, 0)
+            };
+            p.Controls.Add(lbl);
+            var num = new NumericUpDown
+            {
+                Left = 280,
+                Top = y,
+                Width = 60,
+                Minimum = 0,
+                Maximum = 99,
+                Value = 0
+            };
+            p.Controls.Add(num);
+            y += 28;
+            return num;
         }
 
         Panel BuildAdvanced()
@@ -369,6 +400,9 @@ namespace TaskCracker.Addin.UI
             if (_s.CompletedLookbackDays == 14) _completedLookback.SelectedIndex = 1;
             else if (_s.CompletedLookbackDays <= 0) _completedLookback.SelectedIndex = 2;
             else _completedLookback.SelectedIndex = 0;
+            if (_wipInProgress != null) _wipInProgress.Value = Math.Max(0, Math.Min(99, _s.WipInProgress));
+            if (_wipWaiting != null) _wipWaiting.Value = Math.Max(0, Math.Min(99, _s.WipWaiting));
+            if (_wipDoFirst != null) _wipDoFirst.Value = Math.Max(0, Math.Min(99, _s.WipDoFirst));
             string lang = (_s.Language ?? "ru").ToLowerInvariant();
             int idx = 0;
             if (lang.StartsWith("en")) idx = 1;
@@ -401,6 +435,9 @@ namespace TaskCracker.Addin.UI
                 case 2: _s.CompletedLookbackDays = 0; break;
                 default: _s.CompletedLookbackDays = 7; break;
             }
+            if (_wipInProgress != null) _s.WipInProgress = (int)_wipInProgress.Value;
+            if (_wipWaiting != null) _s.WipWaiting = (int)_wipWaiting.Value;
+            if (_wipDoFirst != null) _s.WipDoFirst = (int)_wipDoFirst.Value;
             switch (_lang.SelectedIndex)
             {
                 case 1: _s.Language = "en"; break;

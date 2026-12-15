@@ -36,6 +36,7 @@ namespace TaskCracker.Addin.UI
         readonly Button _btnViewWork;
         readonly Button _btnViewWeek;
         readonly Button _btnViewStatus;
+        readonly Button _btnViewEisenhower;
         readonly Panel _chrome;
         readonly Panel _footer;
         readonly Label _statusLabel;
@@ -169,11 +170,13 @@ namespace TaskCracker.Addin.UI
             _btnViewWork = MkViewBtn(I18n.ViewWorkWeek, ViewType.WorkWeek);
             _btnViewWeek = MkViewBtn(I18n.ViewWeek, ViewType.Week);
             _btnViewStatus = MkViewBtn(I18n.ViewStatus, ViewType.Status);
+            _btnViewEisenhower = MkViewBtn(I18n.ViewEisenhower, ViewType.Eisenhower);
             _viewBar.Controls.Add(_btnViewTc);
             _viewBar.Controls.Add(_btnViewToday);
             _viewBar.Controls.Add(_btnViewWork);
             _viewBar.Controls.Add(_btnViewWeek);
             _viewBar.Controls.Add(_btnViewStatus);
+            _viewBar.Controls.Add(_btnViewEisenhower);
 
             _chrome.Controls.Add(_btnFunnel);
             _chrome.Controls.Add(_dateSwitcher);
@@ -224,6 +227,19 @@ namespace TaskCracker.Addin.UI
                         if (task.Importance != imp)
                             _svc.Move(task, imp, task.DueDate);
                         return true;
+                    }
+                    if (col.IsEisenhowerColumn)
+                    {
+                        char letter = MatrixModel.LetterForEisenhowerPeriod(col.Period);
+                        string cat = MatrixModel.FindAbcdCategoryName(_svc.ListCategories(), letter);
+                        if (!string.IsNullOrEmpty(cat))
+                        {
+                            string next = ReplaceAbcdInCategories(task.Categories, cat);
+                            _svc.SetCategories(task, next);
+                        }
+                        ImportanceLevel ei = MatrixModel.ImportanceForEisenhower(col.Period);
+                        DateTime? due = MatrixModel.DueForColumn(col, DateTime.Now);
+                        return _svc.Move(task, ei, due);
                     }
                     return _svc.Move(task, imp, MatrixModel.DueForColumn(col, DateTime.Now));
                 }
@@ -533,6 +549,21 @@ namespace TaskCracker.Addin.UI
             StyleViewBtn(_btnViewWork, _view == ViewType.WorkWeek);
             StyleViewBtn(_btnViewWeek, _view == ViewType.Week);
             StyleViewBtn(_btnViewStatus, _view == ViewType.Status);
+            StyleViewBtn(_btnViewEisenhower, _view == ViewType.Eisenhower);
+        }
+
+        static string ReplaceAbcdInCategories(string current, string abcdCategory)
+        {
+            if (string.IsNullOrWhiteSpace(abcdCategory)) return current ?? "";
+            var kept = new List<string>();
+            foreach (string c in MatrixModel.SplitCategories(current))
+            {
+                char L = MatrixModel.AbcdLetter(c);
+                if (L >= 'A' && L <= 'D') continue;
+                kept.Add(c);
+            }
+            kept.Insert(0, abcdCategory.Trim());
+            return string.Join(", ", kept.ToArray());
         }
 
         static readonly Font ViewBtnFont = new Font("Segoe UI", 8.25f, FontStyle.Regular);
@@ -573,6 +604,13 @@ namespace TaskCracker.Addin.UI
             _svc = svc;
             Active = this;
             _view = AppSettings.Inst.ViewType;
+            try
+            {
+                string preset = AppSettings.Inst.FilterPreset;
+                if (!string.IsNullOrEmpty(preset) && !string.Equals(preset, "all", StringComparison.OrdinalIgnoreCase))
+                    _filterPanel.ApplyPreset(preset, false);
+            }
+            catch { }
             if (!_attachedSettings)
             {
                 _attachedSettings = true;
@@ -592,14 +630,33 @@ namespace TaskCracker.Addin.UI
 
         void CreateInColumn(ImportanceLevel imp, MatrixColumn col)
         {
-            // Native Outlook task form (original) — pre-fill importance, due, status for kanban columns
-            DateTime? due = col != null && !col.IsStatusColumn
-                ? MatrixModel.DueForColumn(col, DateTime.Now)
-                : null;
-            TaskState? state = col != null && col.IsStatusColumn ? (TaskState?)col.Status : null;
-            TaskItem created = _svc.CreateViaInspector(imp, due, state);
-            if (created != null) Reload();
-            else Reload(); // even cancel — user may have saved then closed oddly; cheap refresh
+            // Native Outlook task form — pre-fill importance, due, status / Eisenhower category
+            ImportanceLevel useImp = imp;
+            DateTime? due = null;
+            TaskState? state = null;
+            if (col != null && col.IsStatusColumn)
+                state = col.Status;
+            else if (col != null && col.IsEisenhowerColumn)
+            {
+                useImp = MatrixModel.ImportanceForEisenhower(col.Period);
+                due = MatrixModel.DueForColumn(col, DateTime.Now);
+            }
+            else if (col != null)
+                due = MatrixModel.DueForColumn(col, DateTime.Now);
+
+            TaskItem created = _svc.CreateViaInspector(useImp, due, state);
+            if (created != null && col != null && col.IsEisenhowerColumn)
+            {
+                try
+                {
+                    char letter = MatrixModel.LetterForEisenhowerPeriod(col.Period);
+                    string cat = MatrixModel.FindAbcdCategoryName(_svc.ListCategories(), letter);
+                    if (!string.IsNullOrEmpty(cat))
+                        _svc.SetCategories(created, ReplaceAbcdInCategories(created.Categories, cat));
+                }
+                catch (Exception ex) { Warn(ex); }
+            }
+            Reload();
         }
 
         /// <summary>Ribbon / in-pane Вид → ColumnsManager*.</summary>
@@ -624,6 +681,24 @@ namespace TaskCracker.Addin.UI
             }
             RefreshViewButtons();
             ApplyFilter();
+        }
+
+        /// <summary>Ribbon: flag selected mail into the matrix.</summary>
+        public int AddSelectedMailToMatrix()
+        {
+            if (_svc == null) return 0;
+            int n = _svc.AddSelectedMailToMatrix();
+            if (n > 0)
+            {
+                // Ensure mail objects filter is on so new flags are visible
+                if (!_filterPanel.State.Mail)
+                {
+                    _filterPanel.ApplyPreset("mail", false);
+                    _filterPanel.State.Mail = true;
+                }
+                Reload();
+            }
+            return n;
         }
 
         public void OpenSettings()
@@ -753,6 +828,7 @@ namespace TaskCracker.Addin.UI
                 case ViewType.WorkWeek: return I18n.ViewWorkWeek;
                 case ViewType.Week: return I18n.ViewWeek;
                 case ViewType.Status: return I18n.ViewStatus;
+                case ViewType.Eisenhower: return I18n.ViewEisenhower;
                 default: return "TaskCracker";
             }
         }
