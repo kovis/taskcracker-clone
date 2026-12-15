@@ -1056,11 +1056,53 @@ namespace TaskCracker.Addin.Services
             finally { Release(task); }
         }
 
+        /// <summary>True when ActiveExplorer selection contains at least one MailItem.</summary>
+        public virtual bool HasSelectedMail()
+        {
+            if (_app == null) return false;
+            Outlook.Explorer explorer = null;
+            Outlook.Selection selection = null;
+            try
+            {
+                explorer = _app.ActiveExplorer();
+                if (explorer == null) return false;
+                selection = explorer.Selection;
+                if (selection == null) return false;
+                for (int i = 1; i <= selection.Count; i++)
+                {
+                    object raw = null;
+                    try
+                    {
+                        raw = selection[i];
+                        if (raw is Outlook.MailItem) return true;
+                    }
+                    catch { }
+                    finally { Release(raw); }
+                }
+            }
+            catch { }
+            finally
+            {
+                Release(selection);
+                Release(explorer);
+            }
+            return false;
+        }
+
         /// <summary>
-        /// Flag selected explorer mail as follow-up tasks (today) so they appear on the matrix.
+        /// Flag selected explorer mail as follow-up tasks (today / High / category A).
         /// Returns how many mail items were updated.
         /// </summary>
         public virtual int AddSelectedMailToMatrix()
+        {
+            return AddSelectedMailToMatrix(ImportanceLevel.High, MatrixModel.StartOfDay(DateTime.Now), 'A', null);
+        }
+
+        /// <summary>
+        /// Flag selected mail into a matrix cell (importance, due, optional A–D category / status).
+        /// Used by ribbon and by drag-drop from Outlook explorer onto the grid.
+        /// </summary>
+        public virtual int AddSelectedMailToMatrix(ImportanceLevel importance, DateTime? due, char abcdLetter, TaskState? state)
         {
             if (_app == null) return 0;
             Outlook.Explorer explorer = null;
@@ -1072,7 +1114,14 @@ namespace TaskCracker.Addin.Services
                 if (explorer == null) return 0;
                 selection = explorer.Selection;
                 if (selection == null || selection.Count < 1) return 0;
-                string catA = MatrixModel.FindAbcdCategoryName(ListCategories(), 'A');
+                string cat = abcdLetter >= 'A' && abcdLetter <= 'D'
+                    ? MatrixModel.FindAbcdCategoryName(ListCategories(), abcdLetter)
+                    : null;
+                Outlook.OlImportance olImp = Outlook.OlImportance.olImportanceNormal;
+                if (importance == ImportanceLevel.High) olImp = Outlook.OlImportance.olImportanceHigh;
+                else if (importance == ImportanceLevel.Low) olImp = Outlook.OlImportance.olImportanceLow;
+                Outlook.OlMarkInterval mark = MarkIntervalForDue(due);
+
                 for (int i = 1; i <= selection.Count; i++)
                 {
                     object raw = null;
@@ -1082,19 +1131,26 @@ namespace TaskCracker.Addin.Services
                         raw = selection[i];
                         mail = raw as Outlook.MailItem;
                         if (mail == null) continue;
-                        try { mail.MarkAsTask(Outlook.OlMarkInterval.olMarkToday); } catch { }
+                        try { mail.MarkAsTask(mark); } catch { }
                         try
                         {
-                            mail.TaskDueDate = MatrixModel.StartOfDay(DateTime.Now);
+                            if (due.HasValue)
+                                mail.TaskDueDate = MatrixModel.StartOfDay(due.Value);
+                            else
+                            {
+                                try { mail.MarkAsTask(Outlook.OlMarkInterval.olMarkNoDate); } catch { }
+                            }
                         }
                         catch { }
-                        try { mail.Importance = Outlook.OlImportance.olImportanceHigh; } catch { }
-                        if (!string.IsNullOrEmpty(catA))
+                        try { mail.Importance = olImp; } catch { }
+                        if (!string.IsNullOrEmpty(cat))
                         {
-                            try
-                            {
-                                mail.Categories = ReplaceAbcdCategory(mail.Categories, catA);
-                            }
+                            try { mail.Categories = ReplaceAbcdCategory(mail.Categories, cat); }
+                            catch { }
+                        }
+                        if (state.HasValue)
+                        {
+                            try { ApplyMailTaskState(mail, state.Value); }
                             catch { }
                         }
                         mail.Save();
@@ -1121,6 +1177,47 @@ namespace TaskCracker.Addin.Services
                 Release(explorer);
             }
             return count;
+        }
+
+        static Outlook.OlMarkInterval MarkIntervalForDue(DateTime? due)
+        {
+            if (!due.HasValue) return Outlook.OlMarkInterval.olMarkNoDate;
+            DateTime today = MatrixModel.StartOfDay(DateTime.Now);
+            DateTime d = MatrixModel.StartOfDay(due.Value);
+            if (d <= today) return Outlook.OlMarkInterval.olMarkToday;
+            if (d == today.AddDays(1)) return Outlook.OlMarkInterval.olMarkTomorrow;
+            var w = MatrixModel.GetWeek(DateTime.Now, 0);
+            if (d < w.NextWeekStart) return Outlook.OlMarkInterval.olMarkThisWeek;
+            if (d < w.NextWeekEnd) return Outlook.OlMarkInterval.olMarkNextWeek;
+            return Outlook.OlMarkInterval.olMarkNextWeek;
+        }
+
+        static void ApplyMailTaskState(Outlook.MailItem mail, TaskState state)
+        {
+            if (mail == null) return;
+            switch (state)
+            {
+                case TaskState.Completed:
+                    try { mail.FlagStatus = Outlook.OlFlagStatus.olFlagComplete; } catch { }
+                    TrySetMailTaskStatus(mail, Outlook.OlTaskStatus.olTaskComplete);
+                    break;
+                case TaskState.InProgress:
+                    try { mail.FlagStatus = Outlook.OlFlagStatus.olFlagMarked; } catch { }
+                    TrySetMailTaskStatus(mail, Outlook.OlTaskStatus.olTaskInProgress);
+                    break;
+                case TaskState.Waiting:
+                    try { mail.FlagStatus = Outlook.OlFlagStatus.olFlagMarked; } catch { }
+                    TrySetMailTaskStatus(mail, Outlook.OlTaskStatus.olTaskWaiting);
+                    break;
+                case TaskState.Deferred:
+                    try { mail.FlagStatus = Outlook.OlFlagStatus.olFlagMarked; } catch { }
+                    TrySetMailTaskStatus(mail, Outlook.OlTaskStatus.olTaskDeferred);
+                    break;
+                default:
+                    try { mail.FlagStatus = Outlook.OlFlagStatus.olFlagMarked; } catch { }
+                    TrySetMailTaskStatus(mail, Outlook.OlTaskStatus.olTaskNotStarted);
+                    break;
+            }
         }
 
         static string ReplaceAbcdCategory(string current, string abcdCategory)

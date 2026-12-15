@@ -207,6 +207,8 @@ namespace TaskCracker.Addin.UI
             };
 
             _grid = new MatrixGrid { Dock = DockStyle.Fill };
+            _grid.CanAcceptOutlookMail = () => _svc != null && _svc.HasSelectedMail();
+            _grid.OutlookMailDropped += (imp, col) => AcceptOutlookMailDrop(imp, col);
             _grid.NeedBodyPreview += task =>
             {
                 try { if (_svc != null) _svc.EnsureBodyPreview(task); }
@@ -688,17 +690,51 @@ namespace TaskCracker.Addin.UI
         {
             if (_svc == null) return 0;
             int n = _svc.AddSelectedMailToMatrix();
-            if (n > 0)
-            {
-                // Ensure mail objects filter is on so new flags are visible
-                if (!_filterPanel.State.Mail)
-                {
-                    _filterPanel.ApplyPreset("mail", false);
-                    _filterPanel.State.Mail = true;
-                }
-                Reload();
-            }
+            AfterMailAddedToMatrix(n);
             return n;
+        }
+
+        /// <summary>Drag from Outlook explorer onto a matrix cell.</summary>
+        int AcceptOutlookMailDrop(ImportanceLevel rowImp, MatrixColumn col)
+        {
+            if (_svc == null || col == null) return 0;
+            ImportanceLevel imp = rowImp;
+            DateTime? due = null;
+            char letter = '\0';
+            TaskState? state = null;
+
+            if (col.IsStatusColumn)
+            {
+                state = col.Status;
+                due = MatrixModel.StartOfDay(DateTime.Now);
+            }
+            else if (col.IsEisenhowerColumn)
+            {
+                imp = MatrixModel.ImportanceForEisenhower(col.Period);
+                due = MatrixModel.DueForColumn(col, DateTime.Now);
+                letter = MatrixModel.LetterForEisenhowerPeriod(col.Period);
+            }
+            else
+            {
+                due = MatrixModel.DueForColumn(col, DateTime.Now);
+            }
+
+            int n = _svc.AddSelectedMailToMatrix(imp, due, letter, state);
+            AfterMailAddedToMatrix(n);
+            return n;
+        }
+
+        void AfterMailAddedToMatrix(int n)
+        {
+            if (n <= 0) return;
+            // Ensure mail objects filter is on so new flags are visible
+            if (!_filterPanel.State.Mail)
+            {
+                try { _filterPanel.ApplyPreset("mail", false); }
+                catch { }
+                _filterPanel.State.Mail = true;
+            }
+            Reload();
         }
 
         public void OpenSettings()

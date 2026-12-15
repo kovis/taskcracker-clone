@@ -127,6 +127,13 @@ namespace TaskCracker.Addin.UI
         public event Action<TaskItem, DateTime?> TaskSetAskAfter;
         public event Action<TaskItem, DateTime> TaskSnooze;
         public event Action<TaskItem> NeedBodyPreview;
+        /// <summary>
+        /// Outlook explorer mail dropped onto a cell. Return how many messages were accepted.
+        /// Pane should flag selection as tasks for that importance/column.
+        /// </summary>
+        public event Func<ImportanceLevel, MatrixColumn, int> OutlookMailDropped;
+        /// <summary>Optional: true when explorer selection has mail (CTP often keeps selection during Outlook DnD).</summary>
+        public Func<bool> CanAcceptOutlookMail;
 
         public MatrixGrid()
         {
@@ -1786,15 +1793,21 @@ namespace TaskCracker.Addin.UI
             return null;
         }
 
+        protected override void OnDragEnter(DragEventArgs drgevent)
+        {
+            base.OnDragEnter(drgevent);
+            UpdateDragEffect(drgevent);
+        }
+
         protected override void OnDragOver(DragEventArgs drgevent)
         {
             base.OnDragOver(drgevent);
-            if (GetDragTask(drgevent.Data) == null)
+            if (!UpdateDragEffect(drgevent))
             {
-                drgevent.Effect = DragDropEffects.None;
+                _dropCellKey = null;
+                _dropInsertIndex = -1;
                 return;
             }
-            drgevent.Effect = DragDropEffects.Move;
             Point pt = PointToClient(new Point(drgevent.X, drgevent.Y));
             ImportanceLevel imp;
             MatrixColumn col;
@@ -1803,7 +1816,9 @@ namespace TaskCracker.Addin.UI
             if (HitTest(pt, out imp, out col, out hit, out cell) && col != null)
             {
                 string key = Key(imp, col.Id);
-                int insert = InsertIndexAt(key, cell, pt);
+                int insert = GetDragTask(drgevent.Data) != null
+                    ? InsertIndexAt(key, cell, pt)
+                    : -1; // mail drop: whole cell highlight, no insert marker
                 if (_dropCellKey != key || _dropInsertIndex != insert)
                 {
                     _dropCellKey = key;
@@ -1811,6 +1826,57 @@ namespace TaskCracker.Addin.UI
                     Invalidate();
                 }
             }
+        }
+
+        bool UpdateDragEffect(DragEventArgs drgevent)
+        {
+            if (GetDragTask(drgevent.Data) != null)
+            {
+                drgevent.Effect = DragDropEffects.Move;
+                return true;
+            }
+            if (IsOutlookMailDrag(drgevent.Data))
+            {
+                drgevent.Effect = DragDropEffects.Copy;
+                return true;
+            }
+            drgevent.Effect = DragDropEffects.None;
+            return false;
+        }
+
+        bool IsOutlookMailDrag(IDataObject data)
+        {
+            if (_dragTask != null || _dragging) return false;
+            if (LooksLikeOutlookMailFormats(data)) return true;
+            try
+            {
+                if (CanAcceptOutlookMail != null && CanAcceptOutlookMail())
+                    return true;
+            }
+            catch { }
+            return false;
+        }
+
+        static bool LooksLikeOutlookMailFormats(IDataObject data)
+        {
+            if (data == null) return false;
+            try
+            {
+                string[] formats = data.GetFormats(false);
+                if (formats == null) return false;
+                foreach (string f in formats)
+                {
+                    if (string.IsNullOrEmpty(f)) continue;
+                    string u = f.ToUpperInvariant();
+                    if (u.IndexOf("RENPRIVATE", StringComparison.Ordinal) >= 0) return true;
+                    if (u.IndexOf("OUTLOOK", StringComparison.Ordinal) >= 0) return true;
+                    if (u == "FILEGROUPDESCRIPTOR" || u == "FILEGROUPDESCRIPTORW") return true;
+                    if (u.IndexOf("FILECONTENTS", StringComparison.Ordinal) >= 0) return true;
+                    if (u.IndexOf("OBJECT DESCRIPTOR", StringComparison.Ordinal) >= 0) return true;
+                }
+            }
+            catch { }
+            return false;
         }
 
         protected override void OnDragLeave(EventArgs e)
@@ -1834,6 +1900,23 @@ namespace TaskCracker.Addin.UI
             _dropCellKey = null;
             _dropInsertIndex = -1;
             bool hitOk = HitTest(pt, out imp, out col, out hit, out cell) && col != null;
+
+            // Outlook mail → matrix cell (selection still available in explorer)
+            if (task == null && hitOk && IsOutlookMailDrag(drgevent.Data) && OutlookMailDropped != null)
+            {
+                try
+                {
+                    int n = OutlookMailDropped(imp, col);
+                    AddinLog.Info("DragDrop Outlook mail → " + (col.Title ?? col.Id) + " imp=" + imp + " n=" + n);
+                }
+                catch (Exception ex)
+                {
+                    AddinLog.Error("DragDrop Outlook mail", ex);
+                }
+                Invalidate();
+                return;
+            }
+
             if (task != null && hitOk)
             {
                 string dstKey = Key(imp, col.Id);
@@ -1887,7 +1970,8 @@ namespace TaskCracker.Addin.UI
             }
             else
             {
-                AddinLog.Info("DragDrop missed task=" + (task != null) + " colHit=" + hitOk);
+                AddinLog.Info("DragDrop missed task=" + (task != null) + " colHit=" + hitOk +
+                    " mailDrag=" + IsOutlookMailDrag(drgevent.Data));
             }
             Invalidate();
         }
