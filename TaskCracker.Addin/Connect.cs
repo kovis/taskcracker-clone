@@ -548,20 +548,20 @@ namespace TaskCracker.Addin
                 "<customUI xmlns=\"http://schemas.microsoft.com/office/2009/07/customui\" onLoad=\"Ribbon_Load\">" +
                 "<ribbon><tabs><tab id=\"tabTaskCracker\" label=\"TASKCRACKER\">" +
                 "<group id=\"grpOpen\" label=\"Open\">" +
-                "<button id=\"btnOpen\" label=\"TaskCracker\" size=\"large\" onAction=\"OnOpenPane\" imageMso=\"TaskVolume\"/>" +
+                "<button id=\"btnOpen\" label=\"TaskCracker\" size=\"large\" onAction=\"OnOpenPane\" imageMso=\"NewTask\"/>" +
                 "<button id=\"btnPopOut\" label=\"In a separate window\" size=\"large\" onAction=\"OnPopOut\" imageMso=\"WindowNew\"/>" +
                 "</group><group id=\"grpView\" label=\"View\">" +
-                "<button id=\"btnViewTc\" label=\"TaskCracker\" onAction=\"OnViewTaskCracker\"/>" +
-                "<button id=\"btnViewToday\" label=\"Today\" onAction=\"OnViewToday\"/>" +
-                "<button id=\"btnViewWorkWeek\" label=\"Work Week\" onAction=\"OnViewWorkWeek\"/>" +
-                "<button id=\"btnViewWeek\" label=\"Week\" onAction=\"OnViewWeek\"/>" +
-                "<button id=\"btnViewStatus\" label=\"Status\" onAction=\"OnViewStatus\"/>" +
-                "<button id=\"btnViewEisenhower\" label=\"Eisenhower\" onAction=\"OnViewEisenhower\"/>" +
-                "<button id=\"btnRefresh\" label=\"Refresh\" onAction=\"OnRefresh\"/>" +
+                "<button id=\"btnViewTc\" label=\"TaskCracker\" onAction=\"OnViewTaskCracker\" imageMso=\"TableExcelSpreadsheetInsert\"/>" +
+                "<button id=\"btnViewToday\" label=\"Today\" onAction=\"OnViewToday\" imageMso=\"ViewDayView\"/>" +
+                "<button id=\"btnViewWorkWeek\" label=\"Work Week\" onAction=\"OnViewWorkWeek\" imageMso=\"ViewWorkWeekView\"/>" +
+                "<button id=\"btnViewWeek\" label=\"Week\" onAction=\"OnViewWeek\" imageMso=\"ViewFullWeekView\"/>" +
+                "<button id=\"btnViewStatus\" label=\"Status\" onAction=\"OnViewStatus\" imageMso=\"ArrangeByStatus\"/>" +
+                "<button id=\"btnViewEisenhower\" label=\"Eisenhower\" onAction=\"OnViewEisenhower\" imageMso=\"TableDesign\"/>" +
+                "<button id=\"btnRefresh\" label=\"Refresh\" onAction=\"OnRefresh\" imageMso=\"Refresh\"/>" +
                 "</group><group id=\"grpMail\" label=\"Mail\">" +
-                "<button id=\"btnMailToMatrix\" label=\"To matrix\" size=\"large\" onAction=\"OnMailToMatrix\" imageMso=\"CreateTask\"/>" +
+                "<button id=\"btnMailToMatrix\" label=\"To matrix\" size=\"large\" onAction=\"OnMailToMatrix\" imageMso=\"FollowUp\"/>" +
                 "</group><group id=\"grpSetup\" label=\"Setup\">" +
-                "<button id=\"btnSettings\" label=\"Settings\" onAction=\"OnSettings\"/>" +
+                "<button id=\"btnSettings\" label=\"Settings\" size=\"large\" onAction=\"OnSettings\" imageMso=\"PropertySheet\"/>" +
                 "</group></tab></tabs></ribbon></customUI>";
         }
     }
