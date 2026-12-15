@@ -3,14 +3,15 @@
   <ribbon>
     <tabs>
       <tab id="tabTaskCracker" label="TASKCRACKER">
-        <group id="grpOpen" label="Open">
+        <!-- Brand / open pane -->
+        <group id="grpOpen" label="Панель">
           <button id="btnOpen"
                   label="TaskCracker"
                   size="large"
                   onAction="OnOpenPane"
                   imageMso="NewTask"
-                  screentip="Open TaskCracker"
-                  supertip="Show the urgency / importance matrix task pane"/>
+                  screentip="Открыть TaskCracker"
+                  supertip="Показать панель матрицы задач"/>
           <button id="btnPopOut"
                   label="В отдельном окне"
                   size="large"
@@ -19,60 +20,65 @@
                   screentip="В отдельном окне"
                   supertip="Открыть матрицу в отдельном окне на втором мониторе"/>
         </group>
-        <group id="grpView" label="Вид">
+        <!-- Date / urgency columns -->
+        <group id="grpDates" label="По сроку">
           <button id="btnViewTc"
-                  label="TaskCracker"
+                  label="Матрица"
                   onAction="OnViewTaskCracker"
                   imageMso="TableExcelSpreadsheetInsert"
-                  screentip="TaskCracker"
-                  supertip="Overdue / Today / Tomorrow / This Week / Next Week / Later"/>
+                  screentip="Матрица"
+                  supertip="Просроченные / Сегодня / Завтра / Эта неделя / Следующая / Позже"/>
           <button id="btnViewToday"
                   label="Сегодня"
                   onAction="OnViewToday"
-                  imageMso="ViewDayView"
+                  imageMso="CalendarToolToday"
                   screentip="Сегодня"
-                  supertip="Overdue + Today"/>
+                  supertip="Просроченные + Сегодня"/>
           <button id="btnViewWorkWeek"
                   label="Рабочая неделя"
                   onAction="OnViewWorkWeek"
-                  imageMso="ViewWorkWeekView"
+                  imageMso="MeetingsToolWorkWeek"
                   screentip="Рабочая неделя"
-                  supertip="Earlier + Mon–Fri"/>
+                  supertip="Ранее + Пн–Пт"/>
           <button id="btnViewWeek"
                   label="Неделя"
                   onAction="OnViewWeek"
-                  imageMso="ViewFullWeekView"
+                  imageMso="MeetingsToolViewByWeek"
                   screentip="Неделя"
-                  supertip="Earlier + Mon–Sun"/>
+                  supertip="Ранее + Пн–Вс"/>
+        </group>
+        <!-- Board layouts -->
+        <group id="grpBoards" label="Доски">
           <button id="btnViewStatus"
-                  label="Статусы"
+                  label="Канбан"
                   onAction="OnViewStatus"
-                  imageMso="ArrangeByStatus"
-                  screentip="Статусы"
-                  supertip="Канбан: Не начата / Выполняется / В ожидании / Отложена / Завершена"/>
+                  imageMso="ColumnInsert"
+                  screentip="Канбан"
+                  supertip="Канбан по статусам: Не начата / Выполняется / В ожидании / Отложена / Завершена"/>
           <button id="btnViewEisenhower"
                   label="Эйзенхауэр"
                   onAction="OnViewEisenhower"
                   imageMso="TableDesign"
                   screentip="Эйзенхауэр"
-                  supertip="Do First / Schedule / Delegate / Eliminate (категории A–D)"/>
-          <button id="btnRefresh"
-                  label="Обновить"
-                  onAction="OnRefresh"
-                  imageMso="Refresh"
-                  screentip="Обновить"
-                  supertip="Перезагрузить задачи из Outlook"/>
+                  supertip="Сделать / Запланировать / Делегировать / Исключить (категории A–D)"/>
         </group>
         <group id="grpMail" label="Почта">
           <button id="btnMailToMatrix"
                   label="В матрицу"
                   size="large"
                   onAction="OnMailToMatrix"
-                  imageMso="FollowUp"
+                  imageMso="FlagMessage"
                   screentip="В матрицу"
                   supertip="Пометить выбранные письма как задачи и показать в матрице (или перетащите письмо на ячейку)"/>
         </group>
-        <group id="grpSetup" label="Установка">
+        <group id="grpTools" label="Сервис">
+          <button id="btnRefresh"
+                  label="Обновить"
+                  size="large"
+                  onAction="OnRefresh"
+                  imageMso="Refresh"
+                  screentip="Обновить"
+                  supertip="Перезагрузить задачи из Outlook"/>
           <button id="btnSettings"
                   label="Настройки"
                   size="large"

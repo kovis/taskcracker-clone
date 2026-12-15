@@ -170,10 +170,8 @@ namespace TaskCracker.Addin.UI
                 Width = 220,
                 Height = 24
             };
-            _lang.Items.AddRange(new object[]
-            {
-                I18n.LangRu, I18n.LangEn, I18n.LangDe, I18n.LangFr, I18n.LangIt, I18n.LangEs
-            });
+            // UI strings exist only for ru / en (I18n.IsRu)
+            _lang.Items.AddRange(new object[] { I18n.LangRu, I18n.LangEn });
             p.Controls.Add(_lang);
             y += 36;
 
@@ -405,13 +403,8 @@ namespace TaskCracker.Addin.UI
             if (_wipWaiting != null) _wipWaiting.Value = Math.Max(0, Math.Min(99, _s.WipWaiting));
             if (_wipDoFirst != null) _wipDoFirst.Value = Math.Max(0, Math.Min(99, _s.WipDoFirst));
             string lang = (_s.Language ?? "ru").ToLowerInvariant();
-            int idx = 0;
-            if (lang.StartsWith("en")) idx = 1;
-            else if (lang.StartsWith("de")) idx = 2;
-            else if (lang.StartsWith("fr")) idx = 3;
-            else if (lang.StartsWith("it")) idx = 4;
-            else if (lang.StartsWith("es")) idx = 5;
-            _lang.SelectedIndex = idx;
+            // Unknown / unsupported codes (de, fr, …) fall back to English in I18n — show EN here too
+            _lang.SelectedIndex = lang.StartsWith("ru") ? 0 : 1;
         }
 
         void ApplyToSettings()
@@ -439,15 +432,7 @@ namespace TaskCracker.Addin.UI
             if (_wipInProgress != null) _s.WipInProgress = (int)_wipInProgress.Value;
             if (_wipWaiting != null) _s.WipWaiting = (int)_wipWaiting.Value;
             if (_wipDoFirst != null) _s.WipDoFirst = (int)_wipDoFirst.Value;
-            switch (_lang.SelectedIndex)
-            {
-                case 1: _s.Language = "en"; break;
-                case 2: _s.Language = "de"; break;
-                case 3: _s.Language = "fr"; break;
-                case 4: _s.Language = "it"; break;
-                case 5: _s.Language = "es"; break;
-                default: _s.Language = "ru"; break;
-            }
+            _s.Language = _lang.SelectedIndex == 1 ? "en" : "ru";
             _s.Save();
             if (_s.EnableLog)
                 AddinLog.Always("EnableLog ON — detail logging active → " + AddinLog.PathFile);

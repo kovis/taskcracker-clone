@@ -165,7 +165,7 @@ namespace TaskCracker.Addin.UI
                 BackColor = Color.Transparent,
                 Margin = new Padding(0)
             };
-            _btnViewTc = MkViewBtn("TaskCracker", ViewType.TaskCracker);
+            _btnViewTc = MkViewBtn(I18n.ViewTaskCracker, ViewType.TaskCracker);
             _btnViewToday = MkViewBtn(I18n.ViewToday, ViewType.Today);
             _btnViewWork = MkViewBtn(I18n.ViewWorkWeek, ViewType.WorkWeek);
             _btnViewWeek = MkViewBtn(I18n.ViewWeek, ViewType.Week);
@@ -233,6 +233,7 @@ namespace TaskCracker.Addin.UI
                     if (col.IsEisenhowerColumn)
                     {
                         // Column = A–D + due; row = importance as the user dropped it (no forced High/Low)
+                        _svc.EnsureEisenhowerCategories();
                         char letter = MatrixModel.LetterForEisenhowerPeriod(col.Period);
                         string cat = MatrixModel.FindAbcdCategoryName(_svc.ListCategories(), letter);
                         if (!string.IsNullOrEmpty(cat))
@@ -641,6 +642,7 @@ namespace TaskCracker.Addin.UI
             else if (col != null && col.IsEisenhowerColumn)
             {
                 due = MatrixModel.DueForColumn(col, DateTime.Now);
+                try { _svc.EnsureEisenhowerCategories(); } catch { }
             }
             else if (col != null)
                 due = MatrixModel.DueForColumn(col, DateTime.Now);
@@ -680,6 +682,11 @@ namespace TaskCracker.Addin.UI
                 RefreshViewButtons();
                 return;
             }
+            if (MatrixModel.IsEisenhowerBoard(view) && _svc != null)
+            {
+                try { _svc.EnsureEisenhowerCategories(); }
+                catch (Exception ex) { Warn(ex); }
+            }
             RefreshViewButtons();
             ApplyFilter();
         }
@@ -709,6 +716,7 @@ namespace TaskCracker.Addin.UI
             }
             else if (col.IsEisenhowerColumn)
             {
+                try { _svc.EnsureEisenhowerCategories(); } catch { }
                 due = MatrixModel.DueForColumn(col, DateTime.Now);
                 letter = MatrixModel.LetterForEisenhowerPeriod(col.Period);
             }
@@ -863,7 +871,7 @@ namespace TaskCracker.Addin.UI
                 case ViewType.Week: return I18n.ViewWeek;
                 case ViewType.Status: return I18n.ViewStatus;
                 case ViewType.Eisenhower: return I18n.ViewEisenhower;
-                default: return "TaskCracker";
+                default: return I18n.ViewTaskCracker;
             }
         }
 

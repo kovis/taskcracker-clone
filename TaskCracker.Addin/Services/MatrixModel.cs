@@ -391,7 +391,8 @@ namespace TaskCracker.Addin.Services
 
             bool urgent = IsOverdue(task, now) ||
                 (task.DueDate.HasValue && task.DueDate.Value.Date <= StartOfDay(now));
-            bool important = task.Importance == ImportanceLevel.High;
+            // High + Medium count as important so the middle row maps to Do/Schedule without A–D cats
+            bool important = task.Importance != ImportanceLevel.Low;
             if (important && urgent) return 0;
             if (important && !urgent) return 1;
             if (!important && urgent) return 2;

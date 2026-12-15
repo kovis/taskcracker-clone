@@ -23,11 +23,11 @@ namespace TaskCracker.Addin.Services
         public static string AppName { get { return "TaskCracker"; } }
         public static string PopOutWindow { get { return T("In a separate window", "В отдельном окне"); } }
         public static string PopOutTip { get { return T("Open the matrix in a floating window (e.g. on a second monitor)", "Открыть матрицу в отдельном окне (удобно на втором мониторе)"); } }
-        public static string ViewTaskCracker { get { return "TaskCracker"; } }
+        public static string ViewTaskCracker { get { return T("Matrix", "Матрица"); } }
         public static string ViewToday { get { return T("Today", "Сегодня"); } }
         public static string ViewWorkWeek { get { return T("Work Week", "Рабочая неделя"); } }
         public static string ViewWeek { get { return T("Week", "Неделя"); } }
-        public static string ViewStatus { get { return T("Status", "Статусы"); } }
+        public static string ViewStatus { get { return T("Kanban", "Канбан"); } }
         public static string ViewEisenhower { get { return T("Eisenhower", "Эйзенхауэр"); } }
         public static string EisenhowerDo { get { return T("Do First", "Сделать"); } }
         public static string EisenhowerSchedule { get { return T("Schedule", "Запланировать"); } }
@@ -162,7 +162,7 @@ namespace TaskCracker.Addin.Services
         public static string SettingsShowAssignee { get { return T("Show icon for assigned tasks", "Показывать иконку для назначенных задач"); } }
         public static string SettingsShowState { get { return T("Show task status", "Показывать статус задачи"); } }
         public static string SettingsAutoHideOverdue { get { return T("Hide Overdue column when empty", "Скрывать колонку Просроченные, когда она пустая"); } }
-        public static string SettingsHideNav { get { return T("Hide TaskCracker from navigation pane", "Скрыть TaskCracker из панели навигации"); } }
+        public static string SettingsHideNav { get { return T("Do not open the TaskCracker pane when Outlook starts", "Не открывать панель TaskCracker при запуске Outlook"); } }
         public static string SettingsViewInFooter { get { return T("Show view switcher in the footer", "Показывать переключатель вида в подвале"); } }
         public static string SettingsLimitItems { get { return T("Limit displayed items", "Ограничить количество отображаемых объектов"); } }
         public static string SettingsCompletedLookback { get { return T("Show completed tasks for", "Показывать завершённые задачи за"); } }

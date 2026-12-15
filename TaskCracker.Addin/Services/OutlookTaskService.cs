@@ -57,6 +57,54 @@ namespace TaskCracker.Addin.Services
         }
 
         /// <summary>
+        /// Ensure Outlook master categories include A–D (Eisenhower). Creates missing ones
+        /// so drops stick to the quadrant even for users who never set up categories.
+        /// </summary>
+        public virtual void EnsureEisenhowerCategories()
+        {
+            if (_app == null) return;
+            Outlook.Categories cats = null;
+            try
+            {
+                cats = _app.Session.Categories;
+                if (cats == null) return;
+                EnsureOneAbcd(cats, 'A', I18n.CatA, Outlook.OlCategoryColor.olCategoryColorRed);
+                EnsureOneAbcd(cats, 'B', I18n.CatB, Outlook.OlCategoryColor.olCategoryColorYellow);
+                EnsureOneAbcd(cats, 'C', I18n.CatC, Outlook.OlCategoryColor.olCategoryColorGreen);
+                EnsureOneAbcd(cats, 'D', I18n.CatD, Outlook.OlCategoryColor.olCategoryColorBlue);
+                _categoryColorCache = null;
+            }
+            catch (Exception ex) { AddinLog.Error("EnsureEisenhowerCategories", ex); }
+            finally { Release(cats); }
+        }
+
+        static void EnsureOneAbcd(Outlook.Categories cats, char letter, string fallbackName, Outlook.OlCategoryColor color)
+        {
+            if (cats == null || string.IsNullOrWhiteSpace(fallbackName)) return;
+            for (int i = 1; i <= cats.Count; i++)
+            {
+                Outlook.Category existing = null;
+                try
+                {
+                    existing = cats[i];
+                    if (existing == null || string.IsNullOrWhiteSpace(existing.Name)) continue;
+                    string t = existing.Name.Trim();
+                    if (t.Length > 0 && char.ToUpperInvariant(t[0]) == letter)
+                        return; // already have A/B/C/D*
+                }
+                finally { Release(existing); }
+            }
+            Outlook.Category created = null;
+            try
+            {
+                created = cats.Add(fallbackName, color);
+                AddinLog.Info("EnsureEisenhowerCategories added '" + fallbackName + "'");
+            }
+            catch (Exception ex) { AddinLog.Error("EnsureEisenhowerCategories Add " + letter, ex); }
+            finally { Release(created); }
+        }
+
+        /// <summary>
         /// Mailboxes / data files for the «УЧЕТНЫЕ ЗАПИСИ» filter (original SwitchedOnStores).
         /// Prefer Account.SmtpAddress when the store is a delivery store; skip public folders.
         /// </summary>

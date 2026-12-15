@@ -176,7 +176,8 @@ namespace TaskCracker.Addin
             try
             {
                 Log("OnStartupComplete", null);
-                EnsurePane(true);
+                // HideNavigationButton = skip auto-show; ribbon still opens the pane
+                EnsurePane(!AppSettings.Inst.HideNavigationButton);
             }
             catch (Exception ex)
             {
@@ -547,20 +548,21 @@ namespace TaskCracker.Addin
             return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
                 "<customUI xmlns=\"http://schemas.microsoft.com/office/2009/07/customui\" onLoad=\"Ribbon_Load\">" +
                 "<ribbon><tabs><tab id=\"tabTaskCracker\" label=\"TASKCRACKER\">" +
-                "<group id=\"grpOpen\" label=\"Open\">" +
+                "<group id=\"grpOpen\" label=\"Pane\">" +
                 "<button id=\"btnOpen\" label=\"TaskCracker\" size=\"large\" onAction=\"OnOpenPane\" imageMso=\"NewTask\"/>" +
                 "<button id=\"btnPopOut\" label=\"In a separate window\" size=\"large\" onAction=\"OnPopOut\" imageMso=\"WindowNew\"/>" +
-                "</group><group id=\"grpView\" label=\"View\">" +
-                "<button id=\"btnViewTc\" label=\"TaskCracker\" onAction=\"OnViewTaskCracker\" imageMso=\"TableExcelSpreadsheetInsert\"/>" +
-                "<button id=\"btnViewToday\" label=\"Today\" onAction=\"OnViewToday\" imageMso=\"ViewDayView\"/>" +
-                "<button id=\"btnViewWorkWeek\" label=\"Work Week\" onAction=\"OnViewWorkWeek\" imageMso=\"ViewWorkWeekView\"/>" +
-                "<button id=\"btnViewWeek\" label=\"Week\" onAction=\"OnViewWeek\" imageMso=\"ViewFullWeekView\"/>" +
-                "<button id=\"btnViewStatus\" label=\"Status\" onAction=\"OnViewStatus\" imageMso=\"ArrangeByStatus\"/>" +
+                "</group><group id=\"grpDates\" label=\"By due date\">" +
+                "<button id=\"btnViewTc\" label=\"Matrix\" onAction=\"OnViewTaskCracker\" imageMso=\"TableExcelSpreadsheetInsert\"/>" +
+                "<button id=\"btnViewToday\" label=\"Today\" onAction=\"OnViewToday\" imageMso=\"CalendarToolToday\"/>" +
+                "<button id=\"btnViewWorkWeek\" label=\"Work Week\" onAction=\"OnViewWorkWeek\" imageMso=\"MeetingsToolWorkWeek\"/>" +
+                "<button id=\"btnViewWeek\" label=\"Week\" onAction=\"OnViewWeek\" imageMso=\"MeetingsToolViewByWeek\"/>" +
+                "</group><group id=\"grpBoards\" label=\"Boards\">" +
+                "<button id=\"btnViewStatus\" label=\"Kanban\" onAction=\"OnViewStatus\" imageMso=\"ColumnInsert\"/>" +
                 "<button id=\"btnViewEisenhower\" label=\"Eisenhower\" onAction=\"OnViewEisenhower\" imageMso=\"TableDesign\"/>" +
-                "<button id=\"btnRefresh\" label=\"Refresh\" onAction=\"OnRefresh\" imageMso=\"Refresh\"/>" +
                 "</group><group id=\"grpMail\" label=\"Mail\">" +
-                "<button id=\"btnMailToMatrix\" label=\"To matrix\" size=\"large\" onAction=\"OnMailToMatrix\" imageMso=\"FollowUp\"/>" +
-                "</group><group id=\"grpSetup\" label=\"Setup\">" +
+                "<button id=\"btnMailToMatrix\" label=\"To matrix\" size=\"large\" onAction=\"OnMailToMatrix\" imageMso=\"FlagMessage\"/>" +
+                "</group><group id=\"grpTools\" label=\"Tools\">" +
+                "<button id=\"btnRefresh\" label=\"Refresh\" size=\"large\" onAction=\"OnRefresh\" imageMso=\"Refresh\"/>" +
                 "<button id=\"btnSettings\" label=\"Settings\" size=\"large\" onAction=\"OnSettings\" imageMso=\"PropertySheet\"/>" +
                 "</group></tab></tabs></ribbon></customUI>";
         }

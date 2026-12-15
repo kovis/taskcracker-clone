@@ -28,7 +28,7 @@ Close Outlook before installing. Works with **Classic Outlook** (desktop Win32),
 | EN | RU |
 |----|----|
 | Importance × due-date matrix | Матрица важность × срок |
-| Views: TaskCracker, Today, Work Week, Week, Statuses | Виды: TaskCracker, Сегодня, Рабочая неделя, Неделя, Статусы |
+| Views: TaskCracker, Today, Work Week, Week, Kanban | Виды: TaskCracker, Сегодня, Рабочая неделя, Неделя, Канбан |
 | Drag-and-drop updates Importance + Due date | Drag-and-drop меняет важность и срок в Outlook |
 | Filters: mailboxes, categories, types, status, MIT | Фильтры: ящики, категории, типы, статус, MIT |
 | Flagged mail & calendar items (optional) | Письма с флагом и встречи (опционально) |
@@ -57,7 +57,7 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 2.4.1
+.\Build-Release.ps1 -Version 2.4.2
 ```
 
 ---
@@ -74,7 +74,7 @@ cd packaging
 
 ## Version
 
-**2.4.1** — mail drag keeps weekday due (no Friday stomp); Eisenhower keeps the row’s importance; ribbon icons. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
+**2.4.2** — ribbon regrouped (dates / boards / tools); Status → Kanban; audit fixes (languages, startup pane, Eisenhower A–D). Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 
