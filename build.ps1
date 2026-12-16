@@ -32,6 +32,7 @@ $sources = @(
     "Services\OutlookTaskService.cs",
     "Services\OutlookStoreWatch.cs",
     "UI\MatrixColors.cs",
+    "UI\UiDpi.cs",
     "UI\MatrixGrid.cs",
     "UI\ItemMoveForm.cs",
     "UI\TaskHoverForm.cs",

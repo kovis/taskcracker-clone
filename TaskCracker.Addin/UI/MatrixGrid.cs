@@ -12,23 +12,51 @@ namespace TaskCracker.Addin.UI
 {
     internal sealed class MatrixGrid : UserControl
     {
-        public const int RowLabelWidth = 28;
-        const int HeaderH = 28;
-        const int ItemH = 20;
+        // Design-time metrics @ 96 DPI — scaled via UiDpi for 125%/150%/200% displays
+        const int BaseRowLabelWidth = 28;
+        const int BaseHeaderH = 28;
+        const int BaseItemH = 20;
+        const int BasePad = 3;
+        const int BaseScrollBarW = 4;
+        const int BaseScrollBarWHot = 10;
+        const int BaseScrollHitPad = 3;
+        const int BaseDragThreshold = 4;
+        const int BaseIconSize = 16;
+        const int BaseIconStep = 18; // 16px glyph + 2px gap
+        const int BaseCatChip = 8;
+        const int BaseCatRightMark = 5;
+        const int BaseMinRowH = 80;
+        const int BaseMinGridW = 200;
+        const int BaseMinGridH = 120;
+
+        float _dpiScale = 1f;
+        int RowLabelWidth { get { return S(BaseRowLabelWidth); } }
+        int HeaderH { get { return S(BaseHeaderH); } }
+        int ItemH { get { return S(BaseItemH); } }
         // Original packs flush: share the 1px border with the next item (no white gap)
-        const int ItemStep = ItemH - 1;
-        const int Pad = 3;
-        // Original idle look: elegant thin overlay (~4px). Expands on hover for grab.
-        const int ScrollBarW = 4;
-        const int ScrollBarWHot = 10;
-        const int ScrollHitPad = 3;
-        const int DragThreshold = 4;
-        // Original Office2013CellItemRenderer вЂ” native 16Г—16 ItemPic / state glyphs
-        const int IconSize = 16;
-        const int IconStep = 18; // 16px glyph + 2px gap
-        const int CatChip = 8;
-        // Office2013CellItemRenderer.CATEGORY_MARK_WIDTH = 5 (full item height + grey border)
-        const int CatRightMark = 5;
+        int ItemStep { get { return Math.Max(1, ItemH - 1); } }
+        int Pad { get { return S(BasePad); } }
+        int ScrollBarW { get { return S(BaseScrollBarW); } }
+        int ScrollBarWHot { get { return S(BaseScrollBarWHot); } }
+        int ScrollHitPad { get { return S(BaseScrollHitPad); } }
+        int DragThreshold { get { return S(BaseDragThreshold); } }
+        int IconSize { get { return S(BaseIconSize); } }
+        int IconStep { get { return S(BaseIconStep); } }
+        int CatChip { get { return S(BaseCatChip); } }
+        int CatRightMark { get { return S(BaseCatRightMark); } }
+
+        int S(int designPx)
+        {
+            return (int)Math.Round(designPx * _dpiScale);
+        }
+
+        void RefreshDpiScale()
+        {
+            float next = UiDpi.ScaleOf(this);
+            if (Math.Abs(next - _dpiScale) < 0.01f) return;
+            _dpiScale = next;
+            Invalidate();
+        }
 
         IList<MatrixRow> _rows = new List<MatrixRow>();
         IList<MatrixColumn> _cols = new List<MatrixColumn>();
@@ -137,6 +165,7 @@ namespace TaskCracker.Addin.UI
 
         public MatrixGrid()
         {
+            UiDpi.DisableAutoScale(this);
             DoubleBuffered = true;
             BackColor = MatrixColors.PaneBack;
             Font = new Font("Segoe UI", 9f);
@@ -196,6 +225,19 @@ namespace TaskCracker.Addin.UI
                 try { _brushAsk.Dispose(); } catch { }
                 try { _brushMitStar.Dispose(); } catch { }
             };
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            RefreshDpiScale();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (UiDpi.IsDpiChanged(ref m))
+                RefreshDpiScale();
+            base.WndProc(ref m);
         }
 
         public int ColumnCount { get { return _cols == null ? 0 : _cols.Count; } }
@@ -287,6 +329,7 @@ namespace TaskCracker.Addin.UI
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
+            RefreshDpiScale();
             Graphics g = e.Graphics;
             g.SmoothingMode = SmoothingMode.None;
             g.PixelOffsetMode = PixelOffsetMode.None;
@@ -294,8 +337,8 @@ namespace TaskCracker.Addin.UI
             g.Clear(MatrixColors.PaneBack);
             if (_cols.Count == 0 || _rows.Count == 0) return;
 
-            int gridW = Math.Max(200, ClientSize.Width - RowLabelWidth);
-            int gridH = Math.Max(120, ClientSize.Height - HeaderH);
+            int gridW = Math.Max(S(BaseMinGridW), ClientSize.Width - RowLabelWidth);
+            int gridH = Math.Max(S(BaseMinGridH), ClientSize.Height - HeaderH);
             float colW = (float)gridW / _cols.Count;
 
             // Row tops (integer) so shared hairlines never double-paint
@@ -304,7 +347,7 @@ namespace TaskCracker.Addin.UI
             float y = HeaderH;
             for (int ri = 0; ri < _rows.Count; ri++)
             {
-                float rh = Math.Max(80, gridH * _rows[ri].HeightFactor);
+                float rh = Math.Max(S(BaseMinRowH), gridH * _rows[ri].HeightFactor);
                 if (ri == _rows.Count - 1)
                     rh = Math.Max(rh, ClientSize.Height - y);
                 y += rh;
@@ -877,7 +920,7 @@ namespace TaskCracker.Addin.UI
             }
         }
 
-        static float DrawGlyphOrBox(Graphics g, Image icon, float x, RectangleF rect, ItemKind kind)
+        float DrawGlyphOrBox(Graphics g, Image icon, float x, RectangleF rect, ItemKind kind)
         {
             if (icon != null)
             {
@@ -893,38 +936,36 @@ namespace TaskCracker.Addin.UI
             return x + IconStep;
         }
 
-        static float DrawGlyphOrSkip(Graphics g, Image icon, float x, RectangleF rect)
+        float DrawGlyphOrSkip(Graphics g, Image icon, float x, RectangleF rect)
         {
             if (icon == null) return x;
             DrawGlyph(g, icon, x, rect);
             return x + IconStep;
         }
 
-        static void DrawGlyph(Graphics g, Image icon, float x, RectangleF rect)
+        void DrawGlyph(Graphics g, Image icon, float x, RectangleF rect)
         {
-            // Draw 16Г—16 assets 1:1 like original (no downscale to 10)
-            int w = icon.Width > 0 ? Math.Min(icon.Width, IconSize) : IconSize;
-            int h = icon.Height > 0 ? Math.Min(icon.Height, IconSize) : IconSize;
-            // Square slot for task/mail/state icons
-            if (w == h) { w = IconSize; h = IconSize; }
+            // Upscale 16×16 assets to IconSize on high-DPI displays
+            int w = IconSize;
+            int h = IconSize;
             int iy = (int)(rect.Y + (rect.Height - h) / 2f);
             var oldInterp = g.InterpolationMode;
             var oldPixel = g.PixelOffsetMode;
-            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.InterpolationMode = _dpiScale > 1.01f ? InterpolationMode.HighQualityBilinear : InterpolationMode.NearestNeighbor;
             g.PixelOffsetMode = PixelOffsetMode.Half;
             g.DrawImage(icon, new Rectangle((int)x, iy, w, h));
             g.InterpolationMode = oldInterp;
             g.PixelOffsetMode = oldPixel;
         }
 
-        static void DrawGlyphNative(Graphics g, Image icon, float x, RectangleF rect)
+        void DrawGlyphNative(Graphics g, Image icon, float x, RectangleF rect)
         {
-            int w = icon.Width;
-            int h = icon.Height;
+            int w = Math.Max(1, (int)Math.Round(icon.Width * _dpiScale));
+            int h = Math.Max(1, (int)Math.Round(icon.Height * _dpiScale));
             int iy = (int)(rect.Y + (rect.Height - h) / 2f);
             var oldInterp = g.InterpolationMode;
             var oldPixel = g.PixelOffsetMode;
-            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.InterpolationMode = _dpiScale > 1.01f ? InterpolationMode.HighQualityBilinear : InterpolationMode.NearestNeighbor;
             g.PixelOffsetMode = PixelOffsetMode.Half;
             g.DrawImage(icon, new Rectangle((int)x, iy, w, h));
             g.InterpolationMode = oldInterp;
@@ -1006,8 +1047,8 @@ namespace TaskCracker.Addin.UI
             if (_cols.Count == 0 || _rows.Count == 0) return false;
             if (pt.X < RowLabelWidth || pt.Y < HeaderH) return false;
 
-            int gridW = Math.Max(200, ClientSize.Width - RowLabelWidth);
-            int gridH = Math.Max(120, ClientSize.Height - HeaderH);
+            int gridW = Math.Max(S(BaseMinGridW), ClientSize.Width - RowLabelWidth);
+            int gridH = Math.Max(S(BaseMinGridH), ClientSize.Height - HeaderH);
             float colW = (float)gridW / _cols.Count;
             int ci = (int)((pt.X - RowLabelWidth) / colW);
             if (ci < 0 || ci >= _cols.Count) return false;
@@ -1016,7 +1057,7 @@ namespace TaskCracker.Addin.UI
             float y = HeaderH;
             for (int ri = 0; ri < _rows.Count; ri++)
             {
-                float rh = Math.Max(80, gridH * _rows[ri].HeightFactor);
+                float rh = Math.Max(S(BaseMinRowH), gridH * _rows[ri].HeightFactor);
                 if (ri == _rows.Count - 1) rh = Math.Max(rh, ClientSize.Height - y);
                 if (pt.Y >= y && pt.Y < y + rh)
                 {
@@ -1514,13 +1555,13 @@ namespace TaskCracker.Addin.UI
         {
             itemRect = RectangleF.Empty;
             if (target == null || _cols.Count == 0 || _rows.Count == 0) return false;
-            int gridW = Math.Max(200, ClientSize.Width - RowLabelWidth);
-            int gridH = Math.Max(120, ClientSize.Height - HeaderH);
+            int gridW = Math.Max(S(BaseMinGridW), ClientSize.Width - RowLabelWidth);
+            int gridH = Math.Max(S(BaseMinGridH), ClientSize.Height - HeaderH);
             float colW = (float)gridW / _cols.Count;
             float y = HeaderH;
             for (int ri = 0; ri < _rows.Count; ri++)
             {
-                float rh = Math.Max(80, gridH * _rows[ri].HeightFactor);
+                float rh = Math.Max(S(BaseMinRowH), gridH * _rows[ri].HeightFactor);
                 if (ri == _rows.Count - 1) rh = Math.Max(rh, ClientSize.Height - y);
                 ImportanceLevel imp = _rows[ri].Importance;
                 for (int ci = 0; ci < _cols.Count; ci++)

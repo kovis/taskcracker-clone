@@ -53,6 +53,7 @@ namespace TaskCracker.Addin.UI
 
         public MatrixPaneControl()
         {
+            UiDpi.DisableAutoScale(this);
             Dock = DockStyle.Fill;
             BackColor = MatrixColors.PaneBack;
             Font = new Font("Segoe UI", 9f);
@@ -377,7 +378,7 @@ namespace TaskCracker.Addin.UI
             _footer = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 30,
+                Height = 30, // scaled in ApplyDpiChrome after handle create
                 BackColor = MatrixColors.ChromeBack,
                 Padding = new Padding(2, 2, 6, 2)
             };
@@ -399,6 +400,36 @@ namespace TaskCracker.Addin.UI
             Controls.Add(_footer);
             ApplyViewSwitcherPlacement();
             ApplyTheme();
+            HandleCreated += (s, e) => ApplyDpiChrome();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (UiDpi.IsDpiChanged(ref m))
+                ApplyDpiChrome();
+            base.WndProc(ref m);
+        }
+
+        /// <summary>Scale chrome/footer/filter widths for 125%/150%/200% displays.</summary>
+        void ApplyDpiChrome()
+        {
+            try
+            {
+                float s = UiDpi.ScaleOf(this);
+                if (s < 1.01f) return;
+                _chrome.Height = (int)Math.Round(32 * s);
+                _footer.Height = (int)Math.Round(30 * s);
+                _btnFunnel.Width = (int)Math.Round(26 * s);
+                _btnFunnel.Height = (int)Math.Round(24 * s);
+                _btnPopOut.Width = (int)Math.Round(26 * s);
+                _btnPopOut.Height = (int)Math.Round(24 * s);
+                _search.Height = (int)Math.Round(22 * s);
+                if (_filterPanel != null)
+                    _filterPanel.Width = (int)Math.Round(230 * s);
+                LayoutChrome();
+                PerformLayout();
+            }
+            catch { }
         }
 
         public void ApplyTheme()

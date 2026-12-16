@@ -27,6 +27,7 @@ namespace TaskCracker.Addin.UI
 
         public FilterPanel()
         {
+            UiDpi.DisableAutoScale(this);
             // Host sets Dock (Left sidebar in MatrixPane, or Fill inside optional FilterForm).
             Width = 230;
             BackColor = PanelBack;
