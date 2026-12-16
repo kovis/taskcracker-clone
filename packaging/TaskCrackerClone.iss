@@ -9,12 +9,12 @@
 ;
 ; Build:
 ;   cd packaging
-;   .\Build-Release.ps1 -Version 2.4.10
+;   .\Build-Release.ps1 -Version 2.4.11
 ;   & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" TaskCrackerClone.iss
 
 #define MyAppName "TaskCracker Clone"
 ; Original TaskCracker for Outlook ended at 2.3 — clone continues as 2.4.x
-#define MyAppVersion "2.4.10"
+#define MyAppVersion "2.4.11"
 #define MyAppPublisher "Kovis"
 #define StageDir "..\dist\TaskCrackerClone-" + MyAppVersion
 #define DotNet48Url "https://download.microsoft.com/download/2/9/3/293C9E01-C255-41A6-BB7A-A1F824EDA37C/ndp48-x86-x64-allos-enu.exe"
@@ -57,7 +57,8 @@ Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
 ; Registration runs from [Code] so a non-zero exit aborts Setup (unlike [Run]).
 
 [UninstallRun]
-Filename: "powershell.exe"; \
+; 64-bit PowerShell when available (see GetPowerShell64 in [Code] for install path)
+Filename: "{sys}\WindowsPowerShell\v1.0\powershell.exe"; \
   Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\Uninstall-TaskCrackerClone.ps1"""; \
   RunOnceId: "UnregisterTC"; Flags: runhidden waituntilterminated
 
@@ -210,20 +211,44 @@ begin
   Result := True;
 end;
 
+function GetPowerShell64(): String;
+var
+  P: String;
+begin
+  { Inno itself is 32-bit; bare powershell.exe often resolves to SysWOW64 and then
+    LoadFrom of our x64 DLL fails with BadImageFormatException. Prefer real x64 PS. }
+  P := ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe');
+  if FileExists(P) then
+  begin
+    Result := P;
+    exit;
+  end;
+  P := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+  if FileExists(P) then
+  begin
+    Result := P;
+    exit;
+  end;
+  Result := 'powershell.exe';
+end;
+
 function RegisterAddin(): Boolean;
 var
   ResultCode: Integer;
   Params: String;
   LogHint: String;
+  PsExe: String;
 begin
   KillOutlookProcesses();
   LogHint := ExpandConstant('{localappdata}\TaskCrackerClone\install-log.txt');
+  PsExe := GetPowerShell64();
   Params := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\Install-TaskCrackerClone.ps1') + '"';
-  if not Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+  if not Exec(PsExe, Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
   begin
     MsgBox(
       'Не удалось запустить регистрацию (PowerShell).' + #13#10 + #13#10 +
-      'Could not start registration (PowerShell).',
+      'Could not start registration (PowerShell).' + #13#10 +
+      PsExe,
       mbError, MB_OK);
     Result := False;
     exit;

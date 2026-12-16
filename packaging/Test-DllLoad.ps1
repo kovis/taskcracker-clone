@@ -1,5 +1,21 @@
 #Requires -Version 5.1
+# Smoke-test LoadFrom under the CURRENT PowerShell bitness.
+# Prefer launching via Repair-Install.cmd or:
+#   %SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -File Test-DllLoad.ps1
 $ErrorActionPreference = "Continue"
+Write-Host ("Is64BitOS={0} Is64BitProcess={1}" -f [Environment]::Is64BitOperatingSystem, [Environment]::Is64BitProcess)
+if (-not [Environment]::Is64BitProcess) {
+  $sysnative = Join-Path $env:WINDIR "Sysnative\WindowsPowerShell\v1.0\powershell.exe"
+  if (Test-Path $sysnative) {
+    Write-Host "Re-launching 64-bit PowerShell..."
+    & $sysnative -NoProfile -ExecutionPolicy Bypass -File $MyInvocation.MyCommand.Path
+    exit $LASTEXITCODE
+  }
+  Write-Host "FAIL: 32-bit PowerShell cannot LoadFrom x64 TaskCracker.Addin.dll"
+  pause
+  exit 1
+}
+
 $dll = Join-Path $env:LOCALAPPDATA "TaskCrackerClone\TaskCracker.Addin.dll"
 $ext = Join-Path $env:LOCALAPPDATA "TaskCrackerClone\Extensibility.dll"
 Write-Host "DLL=$dll exists=$([bool](Test-Path $dll))"

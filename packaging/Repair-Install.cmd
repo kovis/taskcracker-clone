@@ -1,9 +1,16 @@
 @echo off
 :: Re-register TaskCracker Clone ignoring PowerShell ExecutionPolicy (common corp default: Restricted)
+:: Always use 64-bit PowerShell — add-in DLL is /platform:x64 (32-bit PS → BadImageFormatException)
 cd /d "%~dp0"
+
+set "PS64=%SystemRoot%\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
+if not exist "%PS64%" set "PS64=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
+if not exist "%PS64%" set "PS64=powershell.exe"
+
+echo Using: %PS64%
 echo Unblocking downloaded files (Zone.Identifier)...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -LiteralPath $env:LOCALAPPDATA\TaskCrackerClone -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue"
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0Install-TaskCrackerClone.ps1"
+"%PS64%" -NoProfile -ExecutionPolicy Bypass -Command "Get-ChildItem -LiteralPath $env:LOCALAPPDATA\TaskCrackerClone -Recurse -File -ErrorAction SilentlyContinue | Unblock-File -ErrorAction SilentlyContinue"
+"%PS64%" -NoProfile -ExecutionPolicy Bypass -File "%~dp0Install-TaskCrackerClone.ps1"
 set ERR=%ERRORLEVEL%
 if %ERR% neq 0 (
   echo.

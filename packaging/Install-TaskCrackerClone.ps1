@@ -168,11 +168,43 @@ function Clear-OutlookResiliency([string]$AddinProgId) {
   }
 }
 
+function Get-PowerShell64Path {
+  # 32-bit hosts (Inno Setup, SysWOW64) must use Sysnative → real System32 x64 PowerShell.
+  # Loading our /platform:x64 DLL in 32-bit PS throws BadImageFormatException.
+  $sysnative = Join-Path $env:WINDIR "Sysnative\WindowsPowerShell\v1.0\powershell.exe"
+  if (Test-Path -LiteralPath $sysnative) { return $sysnative }
+  $system32 = Join-Path $env:WINDIR "System32\WindowsPowerShell\v1.0\powershell.exe"
+  if (Test-Path -LiteralPath $system32) { return $system32 }
+  return $null
+}
+
 # --- preflight ---
 New-Item -ItemType Directory -Force -Path $deploy, (Join-Path $deploy "bitmaps") | Out-Null
 Write-Log "=== TaskCracker Clone install start ==="
 Write-Log "User=$env:USERNAME Computer=$env:COMPUTERNAME"
 Write-Log "Source=$src"
+Write-Log ("Is64BitOS={0} Is64BitProcess={1} PSEdition={2}" -f `
+  [Environment]::Is64BitOperatingSystem, [Environment]::Is64BitProcess, $PSVersionTable.PSEdition)
+
+# Add-in DLL is x64-only — never run registration under WOW64 PowerShell
+if (-not [Environment]::Is64BitProcess) {
+  if (-not [Environment]::Is64BitOperatingSystem) {
+    Fail 5 "64-bit Windows is required. TaskCracker Clone is an x64 Outlook add-in."
+  }
+  $ps64 = Get-PowerShell64Path
+  if (-not $ps64) {
+    Fail 7 "Could not find 64-bit PowerShell (System32). Open an x64 PowerShell and run Install-TaskCrackerClone.ps1 again."
+  }
+  Write-Log "Re-launching under 64-bit PowerShell: $ps64"
+  $argList = @(
+    "-NoProfile",
+    "-ExecutionPolicy", "Bypass",
+    "-File", $MyInvocation.MyCommand.Path
+  )
+  if ($Quiet) { $argList += "-Quiet" }
+  $p = Start-Process -FilePath $ps64 -ArgumentList $argList -Wait -PassThru -NoNewWindow
+  exit $p.ExitCode
+}
 
 if (-not (Test-Path -LiteralPath $srcDll)) {
   Fail 3 "Missing $dllName next to the installer package. Re-download the full Setup / zip."
@@ -322,8 +354,13 @@ try {
 }
 
 # Prove the CLR can actually load Connect (catches missing deps / bad image)
-Write-Log "LoadFrom smoke test..."
+Write-Log "LoadFrom smoke test (x64 process)..."
 try {
+  $peDll = Get-PeMachine $dll
+  Write-Log ("AddinPE=0x{0:X}" -f $peDll)
+  if ($peDll -eq 0x14C) {
+    Fail 7 "TaskCracker.Addin.dll is 32-bit but this build must be x64. Re-download Setup."
+  }
   $loaded = [System.Reflection.Assembly]::LoadFrom($dll)
   $connectType = $loaded.GetType("TaskCracker.Addin.Connect", $true)
   if ($null -eq $connectType) { throw "Type TaskCracker.Addin.Connect not found in assembly" }
@@ -332,7 +369,12 @@ try {
   $detail = $_.Exception.ToString()
   if ($_.Exception.InnerException) { $detail += "`nInner: " + $_.Exception.InnerException.ToString() }
   Write-Log "LoadFrom FAIL: $detail"
-  Fail 7 "Outlook cannot load the add-in DLL (same error as COM «runtime error while loading»).`n$detail"
+  $hint = ""
+  if ($detail -match "BadImageFormat") {
+    $hint = "`n`nBadImageFormat = wrong CPU architecture (32-bit host vs x64 DLL, or 32-bit Outlook).`n" +
+      "Use 64-bit Classic Outlook and Repair-Install.cmd from Setup 2.4.11+."
+  }
+  Fail 7 "Outlook cannot load the add-in DLL (same error as COM «runtime error while loading»).$hint`n$detail"
 }
 $ver = $asmName.Version.ToString()
 $assemblyFull = "{0}, Version={1}, Culture=neutral, PublicKeyToken=null" -f $asmName.Name, $ver
