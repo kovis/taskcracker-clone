@@ -57,7 +57,7 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 2.4.3
+.\Build-Release.ps1 -Version 2.4.4
 ```
 
 ---
@@ -74,7 +74,7 @@ cd packaging
 
 ## Version
 
-**2.4.3** — dark theme for Outlook; «Now» jump to current week; About as community fork (TaskCracker Matrix). Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
+**2.4.4** — installer preflight + post-verify (Classic 64-bit Outlook, .NET 4.8, LoadBehavior); fails Setup on bad registration. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 

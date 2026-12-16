@@ -2,36 +2,148 @@
 <#
 .SYNOPSIS
   Install TaskCracker Clone COM add-in for Classic Outlook (per-user, no admin).
+.DESCRIPTION
+  Preflight + register + verify. Exit codes:
+    0  OK
+    1  generic failure
+    2  Outlook still running
+    3  missing DLL / package incomplete
+    4  .NET Framework 4.8 (x64) missing
+    5  Classic Outlook 32-bit (add-in is x64-only)
+    6  Classic Outlook not found (New Outlook only / no desktop Outlook)
+    7  registration or post-verify failed
 .NOTES
-  Works with Classic Windows Outlook only — not the new Outlook (Store / moniker "olk").
-  Close Outlook completely before running.
+  Classic Win32 Outlook only — not the new Outlook Store app (olk).
 #>
+[CmdletBinding()]
+param(
+  [switch]$Quiet
+)
+
 $ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
 
 $src = Split-Path -Parent $MyInvocation.MyCommand.Path
 $deploy = Join-Path $env:LOCALAPPDATA "TaskCrackerClone"
 $dllName = "TaskCracker.Addin.dll"
 $srcDll = Join-Path $src $dllName
-if (-not (Test-Path $srcDll)) { throw "Missing $dllName next to this script. Unpack the full release zip." }
+$logPath = Join-Path $deploy "install-log.txt"
+$progId = "TaskCrackerClone.Connect"
+$addinKey = "HKCU:\Software\Microsoft\Office\Outlook\Addins\$progId"
+
+function Write-Log([string]$msg) {
+  $line = "[{0:yyyy-MM-dd HH:mm:ss}] {1}" -f (Get-Date), $msg
+  try {
+    $dir = Split-Path -Parent $logPath
+    if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    Add-Content -Path $logPath -Value $line -Encoding UTF8
+  } catch { }
+  if (-not $Quiet) { Write-Host $line }
+}
+
+function Fail([int]$code, [string]$msg) {
+  Write-Log "FAIL ($code): $msg"
+  if (-not $Quiet) {
+    try {
+      Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
+      [System.Windows.Forms.MessageBox]::Show(
+        $msg + "`n`nLog: $logPath",
+        "TaskCracker Clone — installation failed",
+        [System.Windows.Forms.MessageBoxButtons]::OK,
+        [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
+    } catch { }
+  }
+  exit $code
+}
+
+function Get-PeMachine([string]$path) {
+  # 0x14c = i386, 0x8664 = AMD64
+  $fs = [System.IO.File]::OpenRead($path)
+  try {
+    $br = New-Object System.IO.BinaryReader($fs)
+    $fs.Seek(0x3C, 'Begin') | Out-Null
+    $pe = $br.ReadUInt32()
+    $fs.Seek($pe + 4, 'Begin') | Out-Null
+    return $br.ReadUInt16()
+  } finally { $fs.Dispose() }
+}
+
+function Find-ClassicOutlookExe {
+  $candidates = @()
+  foreach ($hive in @("HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\OUTLOOK.EXE",
+                     "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\App Paths\OUTLOOK.EXE")) {
+    try {
+      $p = (Get-ItemProperty -Path $hive -ErrorAction Stop).'(default)'
+      if ($p -and (Test-Path -LiteralPath $p)) { $candidates += $p }
+    } catch { }
+  }
+  foreach ($root in @(
+      "${env:ProgramFiles}\Microsoft Office",
+      "${env:ProgramFiles(x86)}\Microsoft Office",
+      "${env:ProgramFiles}\Microsoft Office\root\Office16",
+      "${env:ProgramFiles(x86)}\Microsoft Office\root\Office16"
+    )) {
+    if (-not (Test-Path $root)) { continue }
+    Get-ChildItem -Path $root -Filter OUTLOOK.EXE -Recurse -ErrorAction SilentlyContinue |
+      Select-Object -First 3 -ExpandProperty FullName |
+      ForEach-Object { $candidates += $_ }
+  }
+  $candidates | Select-Object -Unique
+}
+
+function Test-NewOutlookPresent {
+  @(Get-Process "olk" -ErrorAction SilentlyContinue).Count -gt 0 -or
+    (Test-Path "$env:LOCALAPPDATA\Microsoft\Olk") -or
+    $null -ne (Get-AppxPackage -Name "Microsoft.OutlookForWindows*" -ErrorAction SilentlyContinue)
+}
+
+# --- preflight ---
+New-Item -ItemType Directory -Force -Path $deploy, (Join-Path $deploy "bitmaps") | Out-Null
+Write-Log "=== TaskCracker Clone install start ==="
+Write-Log "User=$env:USERNAME Computer=$env:COMPUTERNAME"
+Write-Log "Source=$src"
+
+if (-not (Test-Path -LiteralPath $srcDll)) {
+  Fail 3 "Missing $dllName next to the installer package. Re-download the full Setup / zip."
+}
 
 $outlookProcs = @("OUTLOOK", "olk") | ForEach-Object { Get-Process $_ -ErrorAction SilentlyContinue }
 if ($outlookProcs) {
-  throw "Outlook is running. Fully quit Outlook (tray icon too), then run Install again."
+  Fail 2 "Outlook is still running. Fully quit Classic Outlook (and tray icon), then run Setup again."
 }
 
-$regasm = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\regasm.exe"
-if (-not (Test-Path $regasm)) {
-  throw ".NET Framework 4.x (64-bit) not found. Install .NET Framework 4.8 and retry."
+$regasm64 = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\regasm.exe"
+if (-not (Test-Path $regasm64)) {
+  Fail 4 ".NET Framework 4.8 (64-bit) not found. Install it, then retry:`nhttps://dotnet.microsoft.com/download/dotnet-framework/net48"
 }
 
-New-Item -ItemType Directory -Force -Path $deploy, (Join-Path $deploy "bitmaps") | Out-Null
+$outlookExes = @(Find-ClassicOutlookExe)
+if ($outlookExes.Count -eq 0) {
+  $hint = ""
+  if (Test-NewOutlookPresent) {
+    $hint = "`nDetected signs of the new Outlook (Store). This add-in works only with Classic Outlook (Win32)."
+  }
+  Fail 6 ("Classic Outlook (OUTLOOK.EXE) was not found.$hint`nInstall Classic Microsoft 365 / Office Outlook, turn off 'New Outlook', then retry.")
+}
 
-# Core binaries
+$outlookExe = $outlookExes[0]
+Write-Log "ClassicOutlook=$outlookExe"
+try {
+  $machine = Get-PeMachine $outlookExe
+} catch {
+  Write-Log "WARN: cannot read PE header: $($_.Exception.Message)"
+  $machine = 0x8664
+}
+Write-Log ("OutlookPE=0x{0:X}" -f $machine)
+if ($machine -eq 0x14C) {
+  Fail 5 "Your Classic Outlook is 32-bit. TaskCracker Clone is 64-bit only.`nInstall 64-bit Microsoft 365 / Office Outlook, then retry."
+}
+
+# --- copy files ---
 Copy-Item $srcDll (Join-Path $deploy $dllName) -Force
 $ext = Join-Path $src "Extensibility.dll"
 if (Test-Path $ext) { Copy-Item $ext (Join-Path $deploy "Extensibility.dll") -Force }
 
-# Chrome bitmaps (root + bitmaps\)
 $bmpSrc = Join-Path $src "bitmaps"
 Get-ChildItem $src -File -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object {
   Copy-Item $_.FullName (Join-Path $deploy $_.Name) -Force
@@ -47,12 +159,19 @@ $dll = Join-Path $deploy $dllName
 $regfile = Join-Path $deploy "TaskCracker.Addin.reg"
 $hkcuReg = Join-Path $deploy "TaskCracker.Addin.HKCU.reg"
 
-& $regasm $dll /codebase /regfile:$regfile | Out-Null
-if (-not (Test-Path $regfile)) { throw "regasm failed to write registration file." }
+Write-Log "regasm=$regasm64"
+& $regasm64 $dll /codebase /regfile:$regfile
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $regfile)) {
+  Fail 7 "regasm failed (exit=$LASTEXITCODE). See $logPath"
+}
 
 $hkcu = (Get-Content $regfile -Raw) -replace 'HKEY_CLASSES_ROOT', 'HKEY_CURRENT_USER\Software\Classes'
 Set-Content -Path $hkcuReg -Value $hkcu -Encoding Unicode
-reg import $hkcuReg | Out-Null
+$regOut = & reg.exe import $hkcuReg 2>&1
+Write-Log "reg import: $regOut"
+if ($LASTEXITCODE -ne 0) {
+  Fail 7 "Failed to import COM registration into HKCU (exit=$LASTEXITCODE)."
+}
 
 $codeBase = ([Uri]$dll).AbsoluteUri
 foreach ($clsid in @(
@@ -65,31 +184,65 @@ foreach ($clsid in @(
   }
 }
 
-$progId = "TaskCrackerClone.Connect"
-$key = "HKCU:\Software\Microsoft\Office\Outlook\Addins\$progId"
-New-Item -Path $key -Force | Out-Null
-Set-ItemProperty -Path $key -Name "FriendlyName" -Value "TaskCracker Clone"
-Set-ItemProperty -Path $key -Name "Description" -Value "Urgency / importance matrix for Outlook tasks"
-Set-ItemProperty -Path $key -Name "LoadBehavior" -Type DWord -Value 3
-Set-ItemProperty -Path $key -Name "CommandLineSafe" -Type DWord -Value 0
+New-Item -Path $addinKey -Force | Out-Null
+Set-ItemProperty -Path $addinKey -Name "FriendlyName" -Value "TaskCracker Clone"
+Set-ItemProperty -Path $addinKey -Name "Description" -Value "Urgency / importance matrix for Outlook tasks"
+Set-ItemProperty -Path $addinKey -Name "LoadBehavior" -Type DWord -Value 3
+Set-ItemProperty -Path $addinKey -Name "CommandLineSafe" -Type DWord -Value 0
 
-$doNotDisable = "HKCU:\Software\Microsoft\Office\16.0\Outlook\Resiliency\DoNotDisableAddinList"
-New-Item -Path $doNotDisable -Force | Out-Null
-New-ItemProperty -Path $doNotDisable -Name $progId -PropertyType DWord -Value 1 -Force | Out-Null
+foreach ($ver in @("16.0", "15.0")) {
+  $doNotDisable = "HKCU:\Software\Microsoft\Office\$ver\Outlook\Resiliency\DoNotDisableAddinList"
+  New-Item -Path $doNotDisable -Force | Out-Null
+  New-ItemProperty -Path $doNotDisable -Name $progId -PropertyType DWord -Value 1 -Force | Out-Null
+}
 
-# Avoid clashing with commercial TaskCracker if present
 $orig = "HKCU:\Software\Microsoft\Office\Outlook\Addins\ADXTaskCracker.AddinModule"
 if (Test-Path $orig) {
   Set-ItemProperty -Path $orig -Name "LoadBehavior" -Type DWord -Value 0
+  Write-Log "Disabled commercial ADXTaskCracker add-in (LoadBehavior=0)"
 }
 
 Copy-Item (Join-Path $src "Uninstall-TaskCrackerClone.ps1") (Join-Path $deploy "Uninstall-TaskCrackerClone.ps1") -Force -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $src "Install-TaskCrackerClone.ps1") (Join-Path $deploy "Install-TaskCrackerClone.ps1") -Force -ErrorAction SilentlyContinue
 
-Write-Host ""
-Write-Host "Installed TaskCracker Clone"
-Write-Host "  Folder: $deploy"
-Write-Host "  CodeBase: $codeBase"
-Write-Host ""
-Write-Host "Next: start Classic Outlook → tab TASKCRACKER."
-Write-Host "If missing: File → Options → Add-ins → COM Add-ins → enable TaskCracker Clone."
-Write-Host "Uninstall: $deploy\Uninstall-TaskCrackerClone.ps1"
+# --- verify ---
+$errors = @()
+if (-not (Test-Path -LiteralPath $dll)) { $errors += "DLL missing at $dll" }
+if (-not (Test-Path $addinKey)) { $errors += "Add-in registry key missing: $addinKey" }
+else {
+  $lb = (Get-ItemProperty -Path $addinKey).LoadBehavior
+  if ([int]$lb -ne 3) { $errors += "LoadBehavior=$lb (expected 3)" }
+}
+$clsidConnect = "HKCU:\Software\Classes\CLSID\{C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A}\InprocServer32"
+if (-not (Test-Path $clsidConnect)) { $errors += "CLSID Connect not registered under HKCU\Software\Classes" }
+else {
+  $cb = (Get-ItemProperty -Path $clsidConnect).CodeBase
+  if ([string]::IsNullOrWhiteSpace($cb)) { $errors += "CodeBase empty on Connect CLSID" }
+  else { Write-Log "CodeBase=$cb" }
+}
+
+if ($errors.Count -gt 0) {
+  Fail 7 ("Post-install verification failed:`n - " + ($errors -join "`n - "))
+}
+
+$verifyPath = Join-Path $deploy "install-ok.txt"
+@"
+OK $(Get-Date -Format o)
+Outlook=$outlookExe
+PE=0x$('{0:X}' -f $machine)
+DLL=$dll
+LoadBehavior=3
+"@ | Set-Content -Path $verifyPath -Encoding UTF8
+
+Write-Log "VERIFY OK"
+Write-Log "Next: start Classic Outlook → tab TASKCRACKER"
+if (-not $Quiet) {
+  Write-Host ""
+  Write-Host "Installed TaskCracker Clone"
+  Write-Host "  Folder: $deploy"
+  Write-Host "  Log:    $logPath"
+  Write-Host ""
+  Write-Host "Open Classic Outlook → TASKCRACKER tab."
+  Write-Host "If missing: File → Options → Add-ins → COM Add-ins → enable TaskCracker Clone."
+}
+exit 0
