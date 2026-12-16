@@ -57,7 +57,7 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 2.4.5
+.\Build-Release.ps1 -Version 2.4.6
 ```
 
 ---
@@ -74,7 +74,7 @@ cd packaging
 
 ## Version
 
-**2.4.5** — fix Setup self-copy crash when installing into `%LOCALAPPDATA%\TaskCrackerClone`. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
+**2.4.6** — register COM via HKCU without regasm (avoids hang on some Click-to-Run PCs). Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 

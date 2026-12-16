@@ -6,12 +6,12 @@
 ;
 ; Build:
 ;   cd packaging
-;   .\Build-Release.ps1 -Version 2.4.5
+;   .\Build-Release.ps1 -Version 2.4.6
 ;   & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" TaskCrackerClone.iss
 
 #define MyAppName "TaskCracker Clone"
 ; Original TaskCracker for Outlook ended at 2.3 — clone continues as 2.4.x
-#define MyAppVersion "2.4.5"
+#define MyAppVersion "2.4.6"
 #define MyAppPublisher "Kovis"
 #define StageDir "..\dist\TaskCrackerClone-" + MyAppVersion
 

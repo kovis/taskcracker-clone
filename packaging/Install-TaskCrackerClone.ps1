@@ -14,6 +14,7 @@
     7  registration or post-verify failed
 .NOTES
   Classic Win32 Outlook only — not the new Outlook Store app (olk).
+  Does NOT call regasm (hangs on some Office Click-to-Run PCs). Writes HKCU COM keys directly.
 #>
 [CmdletBinding()]
 param(
@@ -92,9 +93,54 @@ function Find-ClassicOutlookExe {
 }
 
 function Test-NewOutlookPresent {
-  @(Get-Process "olk" -ErrorAction SilentlyContinue).Count -gt 0 -or
-    (Test-Path "$env:LOCALAPPDATA\Microsoft\Olk") -or
-    $null -ne (Get-AppxPackage -Name "Microsoft.OutlookForWindows*" -ErrorAction SilentlyContinue)
+  try {
+    if (@(Get-Process "olk" -ErrorAction SilentlyContinue).Count -gt 0) { return $true }
+    if (Test-Path "$env:LOCALAPPDATA\Microsoft\Olk") { return $true }
+  } catch { }
+  # Get-AppxPackage can hang under some policies — skip
+  return $false
+}
+
+function Register-DotNetComClass {
+  param(
+    [Parameter(Mandatory)][string]$ProgId,
+    [Parameter(Mandatory)][string]$Clsid,
+    [Parameter(Mandatory)][string]$ClassName,
+    [Parameter(Mandatory)][string]$AssemblyFullName,
+    [Parameter(Mandatory)][string]$CodeBase,
+    [string]$VersionLeaf
+  )
+  $clsid = $Clsid.Trim('{}')
+  $progPath = "HKCU:\Software\Classes\$ProgId"
+  $clsidPath = "HKCU:\Software\Classes\CLSID\{$clsid}"
+  $inproc = "$clsidPath\InprocServer32"
+  $inprocVer = "$inproc\$VersionLeaf"
+  $netCat = "$clsidPath\Implemented Categories\{62C8FE65-4EBB-45E7-B440-6E39B2CDBF29}"
+
+  New-Item -Path $progPath -Force | Out-Null
+  Set-ItemProperty -Path $progPath -Name "(default)" -Value $ClassName
+  New-Item -Path "$progPath\CLSID" -Force | Out-Null
+  Set-ItemProperty -Path "$progPath\CLSID" -Name "(default)" -Value "{$clsid}"
+
+  New-Item -Path $clsidPath -Force | Out-Null
+  Set-ItemProperty -Path $clsidPath -Name "(default)" -Value $ClassName
+  New-Item -Path $inproc -Force | Out-Null
+  Set-ItemProperty -Path $inproc -Name "(default)" -Value "mscoree.dll"
+  Set-ItemProperty -Path $inproc -Name "ThreadingModel" -Value "Both"
+  Set-ItemProperty -Path $inproc -Name "Class" -Value $ClassName
+  Set-ItemProperty -Path $inproc -Name "Assembly" -Value $AssemblyFullName
+  Set-ItemProperty -Path $inproc -Name "RuntimeVersion" -Value "v4.0.30319"
+  Set-ItemProperty -Path $inproc -Name "CodeBase" -Value $CodeBase
+
+  New-Item -Path $inprocVer -Force | Out-Null
+  Set-ItemProperty -Path $inprocVer -Name "Class" -Value $ClassName
+  Set-ItemProperty -Path $inprocVer -Name "Assembly" -Value $AssemblyFullName
+  Set-ItemProperty -Path $inprocVer -Name "RuntimeVersion" -Value "v4.0.30319"
+  Set-ItemProperty -Path $inprocVer -Name "CodeBase" -Value $CodeBase
+
+  New-Item -Path "$clsidPath\ProgId" -Force | Out-Null
+  Set-ItemProperty -Path "$clsidPath\ProgId" -Name "(default)" -Value $ProgId
+  New-Item -Path $netCat -Force | Out-Null
 }
 
 # --- preflight ---
@@ -112,8 +158,8 @@ if ($outlookProcs) {
   Fail 2 "Outlook is still running. Fully quit Classic Outlook (and tray icon), then run Setup again."
 }
 
-$regasm64 = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\regasm.exe"
-if (-not (Test-Path $regasm64)) {
+$fx64 = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319"
+if (-not (Test-Path (Join-Path $fx64 "mscorlib.dll"))) {
   Fail 4 ".NET Framework 4.8 (64-bit) not found. Install it, then retry:`nhttps://dotnet.microsoft.com/download/dotnet-framework/net48"
 }
 
@@ -182,33 +228,33 @@ if (-not (Test-Path -LiteralPath (Join-Path $deploy $dllName))) {
 }
 
 $dll = Join-Path $deploy $dllName
-$regfile = Join-Path $deploy "TaskCracker.Addin.reg"
-$hkcuReg = Join-Path $deploy "TaskCracker.Addin.HKCU.reg"
-
-Write-Log "regasm=$regasm64"
-& $regasm64 $dll /codebase /regfile:$regfile
-if ($LASTEXITCODE -ne 0 -or -not (Test-Path $regfile)) {
-  Fail 7 "regasm failed (exit=$LASTEXITCODE). See $logPath"
+# Metadata only — does not load Outlook interop (regasm does, and hangs on some PCs)
+try {
+  $asmName = [System.Reflection.AssemblyName]::GetAssemblyName($dll)
+} catch {
+  Fail 7 "Cannot read assembly name from DLL: $($_.Exception.Message)"
 }
-
-$hkcu = (Get-Content $regfile -Raw) -replace 'HKEY_CLASSES_ROOT', 'HKEY_CURRENT_USER\Software\Classes'
-Set-Content -Path $hkcuReg -Value $hkcu -Encoding Unicode
-$regOut = & reg.exe import $hkcuReg 2>&1
-Write-Log "reg import: $regOut"
-if ($LASTEXITCODE -ne 0) {
-  Fail 7 "Failed to import COM registration into HKCU (exit=$LASTEXITCODE)."
-}
-
+$ver = $asmName.Version.ToString()
+$assemblyFull = "{0}, Version={1}, Culture=neutral, PublicKeyToken=null" -f $asmName.Name, $ver
 $codeBase = ([Uri]$dll).AbsoluteUri
-foreach ($clsid in @(
-  '{C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A}',
-  '{B8D4F02A-1C5E-4A9B-8F3D-7E6C5B4A3921}'
-)) {
-  foreach ($sub in @("InprocServer32", "InprocServer32\1.0.0.0")) {
-    $p = "HKCU:\Software\Classes\CLSID\$clsid\$sub"
-    if (Test-Path $p) { Set-ItemProperty -Path $p -Name "CodeBase" -Value $codeBase }
-  }
+Write-Log "Assembly=$assemblyFull"
+Write-Log "CodeBase=$codeBase"
+Write-Log "Registering COM (HKCU, no regasm)..."
+
+try {
+  Register-DotNetComClass -ProgId "TaskCrackerClone.Connect" `
+    -Clsid "C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A" `
+    -ClassName "TaskCracker.Addin.Connect" `
+    -AssemblyFullName $assemblyFull -CodeBase $codeBase -VersionLeaf $ver
+
+  Register-DotNetComClass -ProgId "TaskCrackerClone.MatrixPane" `
+    -Clsid "B8D4F02A-1C5E-4A9B-8F3D-7E6C5B4A3921" `
+    -ClassName "TaskCracker.Addin.UI.MatrixPaneControl" `
+    -AssemblyFullName $assemblyFull -CodeBase $codeBase -VersionLeaf $ver
+} catch {
+  Fail 7 "HKCU COM registration failed: $($_.Exception.Message)"
 }
+Write-Log "COM keys written"
 
 New-Item -Path $addinKey -Force | Out-Null
 Set-ItemProperty -Path $addinKey -Name "FriendlyName" -Value "TaskCracker Clone"
