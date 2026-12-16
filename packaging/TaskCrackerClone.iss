@@ -4,16 +4,21 @@
 ;   Registry:  via Install-TaskCrackerClone.ps1 (HKCU + verify)
 ; Do NOT use {pf} / Program Files — needs admin and breaks per-user Outlook load.
 ;
+; If .NET Framework 4.8 is missing: Setup downloads Microsoft’s offline redist
+; (or uses {src}\redist\ndp48-x86-x64-allos-enu.exe) and runs it elevated.
+;
 ; Build:
 ;   cd packaging
-;   .\Build-Release.ps1 -Version 2.4.6
+;   .\Build-Release.ps1 -Version 2.4.7
 ;   & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" TaskCrackerClone.iss
 
 #define MyAppName "TaskCracker Clone"
 ; Original TaskCracker for Outlook ended at 2.3 — clone continues as 2.4.x
-#define MyAppVersion "2.4.6"
+#define MyAppVersion "2.4.7"
 #define MyAppPublisher "Kovis"
 #define StageDir "..\dist\TaskCrackerClone-" + MyAppVersion
+#define DotNet48Url "https://download.microsoft.com/download/2/9/3/293C9E01-C255-41A6-BB7A-A1F824EDA37C/ndp48-x86-x64-allos-enu.exe"
+#define DotNet48File "ndp48-x86-x64-allos-enu.exe"
 
 [Setup]
 AppId={{C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A}
@@ -57,6 +62,129 @@ Filename: "powershell.exe"; \
   RunOnceId: "UnregisterTC"; Flags: runhidden waituntilterminated
 
 [Code]
+function IsDotNet48Installed(): Boolean;
+var
+  Release: Cardinal;
+begin
+  { .NET 4.8 Release DWORD >= 528040 }
+  Result := False;
+  if RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release) then
+    Result := Release >= 528040;
+end;
+
+function OnDotNetDownloadProgress(const Url, FileName: String; const Progress, ProgressMax: Int64): Boolean;
+begin
+  if ProgressMax > 0 then
+    WizardForm.StatusLabel.Caption :=
+      'Загрузка .NET Framework 4.8... ' + IntToStr((Progress * 100) div ProgressMax) + '%'
+  else
+    WizardForm.StatusLabel.Caption := 'Загрузка .NET Framework 4.8...';
+  Result := True;
+end;
+
+function EnsureDotNet48(): Boolean;
+var
+  LocalRedist: String;
+  SetupExe: String;
+  ErrorCode: Integer;
+begin
+  Result := True;
+  if IsDotNet48Installed() then
+  begin
+    Log('.NET Framework 4.8 already installed');
+    exit;
+  end;
+
+  if MsgBox(
+      'Для TaskCracker Clone нужен .NET Framework 4.8 (сейчас не найден).' + #13#10 + #13#10 +
+      'Установщик скачает официальный пакет Microsoft (~70 МБ) и запустит его.' + #13#10 +
+      'Потребуются права администратора (UAC).' + #13#10 + #13#10 +
+      '.NET Framework 4.8 is required but not found.' + #13#10 +
+      'Setup will download Microsoft’s installer and run it (admin/UAC).' + #13#10 + #13#10 +
+      'Продолжить / Continue?',
+      mbConfirmation, MB_YESNO) <> IDYES then
+  begin
+    Result := False;
+    exit;
+  end;
+
+  LocalRedist := ExpandConstant('{src}\redist\{#DotNet48File}');
+  SetupExe := ExpandConstant('{tmp}\{#DotNet48File}');
+
+  if FileExists(LocalRedist) then
+  begin
+    WizardForm.StatusLabel.Caption := 'Используется локальный redist .NET 4.8...';
+    if not CopyFile(LocalRedist, SetupExe, False) then
+    begin
+      MsgBox('Не удалось скопировать локальный redist:' + #13#10 + LocalRedist, mbError, MB_OK);
+      Result := False;
+      exit;
+    end;
+  end
+  else
+  begin
+    WizardForm.StatusLabel.Caption := 'Загрузка .NET Framework 4.8 с microsoft.com...';
+    try
+      DownloadTemporaryFile('{#DotNet48Url}', '{#DotNet48File}', '', @OnDotNetDownloadProgress);
+    except
+      MsgBox(
+        'Не удалось скачать .NET Framework 4.8.' + #13#10 +
+        'Проверьте интернет или положите файл рядом с Setup:' + #13#10 +
+        'redist\{#DotNet48File}' + #13#10 + #13#10 +
+        GetExceptionMessage,
+        mbError, MB_OK);
+      Result := False;
+      exit;
+    end;
+    SetupExe := ExpandConstant('{tmp}\{#DotNet48File}');
+  end;
+
+  WizardForm.StatusLabel.Caption := 'Установка .NET Framework 4.8 (UAC)...';
+  { runas — аддон ставится без админа, runtime — только с elevation }
+  if not ShellExec('runas', SetupExe, '/passive /norestart', '', SW_SHOW, ewWaitUntilTerminated, ErrorCode) then
+  begin
+    MsgBox(
+      'Не удалось запустить установщик .NET 4.8 (UAC отменён?).' + #13#10 +
+      'Could not start .NET 4.8 setup (UAC cancelled?).',
+      mbError, MB_OK);
+    Result := False;
+    exit;
+  end;
+
+  { 0 = OK, 3010 = OK reboot required }
+  if (ErrorCode <> 0) and (ErrorCode <> 3010) then
+  begin
+    MsgBox(
+      'Установка .NET Framework 4.8 завершилась с кодом ' + IntToStr(ErrorCode) + '.',
+      mbError, MB_OK);
+    Result := False;
+    exit;
+  end;
+
+  if not IsDotNet48Installed() then
+  begin
+    if ErrorCode = 3010 then
+      MsgBox(
+        '.NET Framework 4.8 установлен, но нужна перезагрузка Windows.' + #13#10 +
+        'Перезагрузите ПК и снова запустите Setup TaskCracker.' + #13#10 + #13#10 +
+        'Reboot required, then re-run TaskCracker Setup.',
+        mbInformation, MB_OK)
+    else
+      MsgBox(
+        '.NET Framework 4.8 всё ещё не определяется в реестре.' + #13#10 +
+        'Перезагрузите ПК и повторите установку.',
+        mbError, MB_OK);
+    Result := False;
+    exit;
+  end;
+
+  if ErrorCode = 3010 then
+    MsgBox(
+      '.NET 4.8 установлен (рекомендуется перезагрузка позже).' + #13#10 +
+      'Продолжаем регистрацию аддона.',
+      mbInformation, MB_OK);
+end;
+
 function InitializeSetup(): Boolean;
 begin
   if CheckForMutexes('Local\Outlook.*') then
@@ -111,6 +239,8 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
+    if not EnsureDotNet48() then
+      RaiseException('.NET Framework 4.8 is required.');
     if not RegisterAddin() then
       RaiseException('Registration / verification failed. Setup will roll back.');
   end;

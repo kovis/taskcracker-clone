@@ -1,4 +1,4 @@
-TaskCracker Matrix 2.4.6 — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
+TaskCracker Matrix 2.4.7 — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
 
 Community-форк оригинального TaskCracker for Outlook (последняя 2.3).
 Продолжает идею автора после того, как продукт был заброшен.
@@ -10,15 +10,18 @@ Community-форк оригинального TaskCracker for Outlook (посл�
 
 Нужно:
 • Classic Outlook 64-bit (не New Outlook из Store, не 32-bit Office)
-• .NET Framework 4.8
+• .NET Framework 4.8 — если нет, Setup скачает и установит сам (нужен UAC/админ)
 • Закрытый Outlook на время установки
 
-Установка без прав администратора (в профиль пользователя).
+Установка аддона без прав администратора (в профиль пользователя).
+Права админа нужны только если доустанавливается .NET 4.8.
 После установки откройте Outlook → вкладка TASKCRACKER.
 
 Установщик сам проверяет: Outlook закрыт, Classic 64-bit найден,
-.NET есть, регистрация COM прошла, ключи LoadBehavior=3 на месте.
+.NET 4.8 (при необходимости ставит), регистрация COM, LoadBehavior=3.
 При ошибке Setup останавливается и пишет лог:
 %LOCALAPPDATA%\TaskCrackerClone\install-log.txt
+
+Офлайн: положите ndp48-x86-x64-allos-enu.exe в папку redist\ рядом с Setup.
 
 Неофициальный форк Kovis. Вдохновлён TaskCracker; не связан с авторами оригинала.

@@ -158,9 +158,14 @@ if ($outlookProcs) {
   Fail 2 "Outlook is still running. Fully quit Classic Outlook (and tray icon), then run Setup again."
 }
 
-$fx64 = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319"
-if (-not (Test-Path (Join-Path $fx64 "mscorlib.dll"))) {
-  Fail 4 ".NET Framework 4.8 (64-bit) not found. Install it, then retry:`nhttps://dotnet.microsoft.com/download/dotnet-framework/net48"
+# Prefer Release DWORD (4.8 = 528040+); folder v4.0.30319 alone can be an older 4.x
+$netRelease = 0
+try {
+  $netRelease = [int](Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full" -Name Release -ErrorAction Stop).Release
+} catch { }
+Write-Log "DotNetRelease=$netRelease"
+if ($netRelease -lt 528040) {
+  Fail 4 ".NET Framework 4.8 not found (Release=$netRelease). Run TaskCrackerClone-Setup — it can download and install .NET 4.8 (admin/UAC), or install manually:`nhttps://dotnet.microsoft.com/download/dotnet-framework/net48"
 }
 
 $outlookExes = @(Find-ClassicOutlookExe)
