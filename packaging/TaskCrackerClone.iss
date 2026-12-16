@@ -9,12 +9,12 @@
 ;
 ; Build:
 ;   cd packaging
-;   .\Build-Release.ps1 -Version 2.4.8
+;   .\Build-Release.ps1 -Version 2.4.9
 ;   & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" TaskCrackerClone.iss
 
 #define MyAppName "TaskCracker Clone"
 ; Original TaskCracker for Outlook ended at 2.3 — clone continues as 2.4.x
-#define MyAppVersion "2.4.8"
+#define MyAppVersion "2.4.9"
 #define MyAppPublisher "Kovis"
 #define StageDir "..\dist\TaskCrackerClone-" + MyAppVersion
 #define DotNet48Url "https://download.microsoft.com/download/2/9/3/293C9E01-C255-41A6-BB7A-A1F824EDA37C/ndp48-x86-x64-allos-enu.exe"
@@ -199,12 +199,24 @@ begin
     Result := True;
 end;
 
+function KillOutlookProcesses(): Boolean;
+var
+  ResultCode: Integer;
+begin
+  { Best-effort before registration — tray OUTLOOK.EXE often survives CloseApplications }
+  Exec('taskkill.exe', '/IM OUTLOOK.EXE /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Exec('taskkill.exe', '/IM olk.exe /F', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(1500);
+  Result := True;
+end;
+
 function RegisterAddin(): Boolean;
 var
   ResultCode: Integer;
   Params: String;
   LogHint: String;
 begin
+  KillOutlookProcesses();
   LogHint := ExpandConstant('{localappdata}\TaskCrackerClone\install-log.txt');
   Params := '-NoProfile -ExecutionPolicy Bypass -File "' + ExpandConstant('{app}\Install-TaskCrackerClone.ps1') + '"';
   if not Exec('powershell.exe', Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
@@ -221,7 +233,7 @@ begin
     MsgBox(
       'Регистрация аддона не прошла (код ' + IntToStr(ResultCode) + ').' + #13#10 + #13#10 +
       'Частые причины:' + #13#10 +
-      '- Outlook не закрыт' + #13#10 +
+      '- Outlook не закрыт (значок в трее)' + #13#10 +
       '- Нет Classic Outlook (только New Outlook)' + #13#10 +
       '- Outlook 32-bit (нужен 64-bit)' + #13#10 +
       '- Нет .NET Framework 4.8 x64' + #13#10 + #13#10 +
@@ -239,9 +251,11 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
+    { MsgBox already shown inside Ensure*/Register* — Abort avoids cryptic
+      "Runtime error (at line:col)" dialog from RaiseException. }
     if not EnsureDotNet48() then
-      RaiseException('.NET Framework 4.8 is required.');
+      Abort;
     if not RegisterAddin() then
-      RaiseException('Registration / verification failed. Setup will roll back.');
+      Abort;
   end;
 end;

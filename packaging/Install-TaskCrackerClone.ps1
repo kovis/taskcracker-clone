@@ -178,8 +178,49 @@ if (-not (Test-Path -LiteralPath $srcDll)) {
   Fail 3 "Missing $dllName next to the installer package. Re-download the full Setup / zip."
 }
 
-$outlookProcs = @("OUTLOOK", "olk") | ForEach-Object { Get-Process $_ -ErrorAction SilentlyContinue }
-if ($outlookProcs) {
+function Get-OutlookProcesses {
+  @("OUTLOOK", "olk") | ForEach-Object { Get-Process $_ -ErrorAction SilentlyContinue }
+}
+
+function Stop-OutlookForInstall {
+  $procs = @(Get-OutlookProcesses)
+  if ($procs.Count -eq 0) { return $true }
+  Write-Log ("Outlook still running: " + (($procs | ForEach-Object { $_.ProcessName + "#" + $_.Id }) -join ", "))
+  Write-Log "Trying to close Outlook automatically..."
+  foreach ($p in $procs) {
+    try {
+      # Soft close first (saves profiles)
+      $p.CloseMainWindow() | Out-Null
+    } catch { }
+  }
+  $deadline = (Get-Date).AddSeconds(12)
+  while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Milliseconds 500
+    if (@(Get-OutlookProcesses).Count -eq 0) {
+      Write-Log "Outlook closed gracefully"
+      return $true
+    }
+  }
+  # Force kill leftovers (tray / hung)
+  foreach ($p in @(Get-OutlookProcesses)) {
+    try {
+      Write-Log ("Force stop " + $p.ProcessName + " pid=" + $p.Id)
+      Stop-Process -Id $p.Id -Force -ErrorAction Stop
+    } catch {
+      Write-Log ("Force stop failed: " + $_.Exception.Message)
+    }
+  }
+  Start-Sleep -Seconds 2
+  $left = @(Get-OutlookProcesses)
+  if ($left.Count -eq 0) {
+    Write-Log "Outlook stopped"
+    return $true
+  }
+  Write-Log ("Still running: " + (($left | ForEach-Object { $_.ProcessName + "#" + $_.Id }) -join ", "))
+  return $false
+}
+
+if (-not (Stop-OutlookForInstall)) {
   Fail 2 "Outlook is still running. Fully quit Classic Outlook (and tray icon), then run Setup again."
 }
 
