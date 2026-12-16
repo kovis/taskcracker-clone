@@ -1,4 +1,4 @@
-TaskCracker Matrix 2.4.7 — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
+TaskCracker Matrix 2.4.8 — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
 
 Community-форк оригинального TaskCracker for Outlook (последняя 2.3).
 Продолжает идею автора после того, как продукт был заброшен.

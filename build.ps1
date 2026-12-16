@@ -59,9 +59,10 @@ if (Test-Path -LiteralPath $appIco) {
 foreach ($r in @("$fx\System.dll","$fx\System.Core.dll","$fx\System.Drawing.dll","$fx\System.Windows.Forms.dll","$fx\System.Xml.dll")) {
   $lines.Add('/reference:"' + $r + '"')
 }
-# Reference Office interop from GAC (do NOT copy next to add-in — conflicts inside Outlook)
-$lines.Add('/reference:"' + $outlook + '"')
-$lines.Add('/reference:"' + $office + '"')
+# Embed Office interop (/link) so machines without PIAs in GAC still load the add-in.
+# Do NOT copy interop DLLs next to the add-in — conflicts inside Outlook.
+$lines.Add('/link:"' + $outlook + '"')
+$lines.Add('/link:"' + $office + '"')
 $lines.Add('/reference:"' + $ext + '"')
 $lines.Add('/reference:"' + $fx + '\Microsoft.CSharp.dll"')
 foreach ($s in $sources) {
@@ -151,9 +152,11 @@ if (Test-Path -LiteralPath $appIco) {
   $exeLines.Add('/win32icon:"' + $appIco + '"')
   $exeLines.Add('/resource:"' + $appIco + '",TaskCracker.Addin.TaskCracker.ico')
 }
-foreach ($r in @("$fx\System.dll","$fx\System.Core.dll","$fx\System.Drawing.dll","$fx\System.Windows.Forms.dll","$fx\System.Xml.dll",$outlook,$office,$ext,"$fx\Microsoft.CSharp.dll")) {
+foreach ($r in @("$fx\System.dll","$fx\System.Core.dll","$fx\System.Drawing.dll","$fx\System.Windows.Forms.dll","$fx\System.Xml.dll",$ext,"$fx\Microsoft.CSharp.dll")) {
   $exeLines.Add('/reference:"' + $r + '"')
 }
+$exeLines.Add('/link:"' + $outlook + '"')
+$exeLines.Add('/link:"' + $office + '"')
 foreach ($s in (@("HostProgram.cs") + $sources)) {
   if ($s -eq "Connect.cs") { continue }
   $exeLines.Add('"' + (Join-Path $proj $s) + '"')

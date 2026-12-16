@@ -57,7 +57,7 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 2.4.7
+.\Build-Release.ps1 -Version 2.4.8
 ```
 
 ---
@@ -74,7 +74,7 @@ cd packaging
 
 ## Version
 
-**2.4.7** — Setup auto-downloads/installs .NET Framework 4.8 when missing (UAC); COM register without regasm. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
+**2.4.8** — embed Office interop (load without GAC PIAs); harden COM registry defaults; clear Outlook resiliency so add-in stays enabled. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 

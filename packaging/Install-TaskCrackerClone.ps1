@@ -101,6 +101,19 @@ function Test-NewOutlookPresent {
   return $false
 }
 
+function Set-RegDefault([string]$RelativePath, [string]$Value) {
+  # PS "(default)" is unreliable — write unnamed value via .NET
+  $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($RelativePath)
+  try { $key.SetValue($null, $Value) }
+  finally { $key.Close() }
+}
+
+function Set-RegString([string]$RelativePath, [string]$Name, [string]$Value) {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($RelativePath)
+  try { $key.SetValue($Name, $Value, [Microsoft.Win32.RegistryValueKind]::String) }
+  finally { $key.Close() }
+}
+
 function Register-DotNetComClass {
   param(
     [Parameter(Mandatory)][string]$ProgId,
@@ -111,36 +124,48 @@ function Register-DotNetComClass {
     [string]$VersionLeaf
   )
   $clsid = $Clsid.Trim('{}')
-  $progPath = "HKCU:\Software\Classes\$ProgId"
-  $clsidPath = "HKCU:\Software\Classes\CLSID\{$clsid}"
-  $inproc = "$clsidPath\InprocServer32"
-  $inprocVer = "$inproc\$VersionLeaf"
-  $netCat = "$clsidPath\Implemented Categories\{62C8FE65-4EBB-45E7-B440-6E39B2CDBF29}"
+  $progRel = "Software\Classes\$ProgId"
+  $clsidRel = "Software\Classes\CLSID\{$clsid}"
+  $inprocRel = "$clsidRel\InprocServer32"
+  $inprocVerRel = "$inprocRel\$VersionLeaf"
+  $netCatRel = "$clsidRel\Implemented Categories\{62C8FE65-4EBB-45E7-B440-6E39B2CDBF29}"
 
-  New-Item -Path $progPath -Force | Out-Null
-  Set-ItemProperty -Path $progPath -Name "(default)" -Value $ClassName
-  New-Item -Path "$progPath\CLSID" -Force | Out-Null
-  Set-ItemProperty -Path "$progPath\CLSID" -Name "(default)" -Value "{$clsid}"
+  Set-RegDefault $progRel $ClassName
+  Set-RegDefault "$progRel\CLSID" "{$clsid}"
 
-  New-Item -Path $clsidPath -Force | Out-Null
-  Set-ItemProperty -Path $clsidPath -Name "(default)" -Value $ClassName
-  New-Item -Path $inproc -Force | Out-Null
-  Set-ItemProperty -Path $inproc -Name "(default)" -Value "mscoree.dll"
-  Set-ItemProperty -Path $inproc -Name "ThreadingModel" -Value "Both"
-  Set-ItemProperty -Path $inproc -Name "Class" -Value $ClassName
-  Set-ItemProperty -Path $inproc -Name "Assembly" -Value $AssemblyFullName
-  Set-ItemProperty -Path $inproc -Name "RuntimeVersion" -Value "v4.0.30319"
-  Set-ItemProperty -Path $inproc -Name "CodeBase" -Value $CodeBase
+  Set-RegDefault $clsidRel $ClassName
+  Set-RegDefault $inprocRel "mscoree.dll"
+  Set-RegString $inprocRel "ThreadingModel" "Both"
+  Set-RegString $inprocRel "Class" $ClassName
+  Set-RegString $inprocRel "Assembly" $AssemblyFullName
+  Set-RegString $inprocRel "RuntimeVersion" "v4.0.30319"
+  Set-RegString $inprocRel "CodeBase" $CodeBase
 
-  New-Item -Path $inprocVer -Force | Out-Null
-  Set-ItemProperty -Path $inprocVer -Name "Class" -Value $ClassName
-  Set-ItemProperty -Path $inprocVer -Name "Assembly" -Value $AssemblyFullName
-  Set-ItemProperty -Path $inprocVer -Name "RuntimeVersion" -Value "v4.0.30319"
-  Set-ItemProperty -Path $inprocVer -Name "CodeBase" -Value $CodeBase
+  Set-RegString $inprocVerRel "Class" $ClassName
+  Set-RegString $inprocVerRel "Assembly" $AssemblyFullName
+  Set-RegString $inprocVerRel "RuntimeVersion" "v4.0.30319"
+  Set-RegString $inprocVerRel "CodeBase" $CodeBase
 
-  New-Item -Path "$clsidPath\ProgId" -Force | Out-Null
-  Set-ItemProperty -Path "$clsidPath\ProgId" -Name "(default)" -Value $ProgId
-  New-Item -Path $netCat -Force | Out-Null
+  Set-RegDefault "$clsidRel\ProgId" $ProgId
+  [void][Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($netCatRel).Close()
+}
+
+function Clear-OutlookResiliency([string]$AddinProgId) {
+  foreach ($officeVer in @("16.0", "15.0")) {
+    $base = "Software\Microsoft\Office\$officeVer\Outlook\Resiliency"
+    foreach ($list in @("DisabledItems", "CrashingAddinList", "NotificationReminderAddinData")) {
+      $path = "HKCU:\$base\$list"
+      if (-not (Test-Path $path)) { continue }
+      try {
+        # Binary blobs — wipe list so Outlook retries our add-in
+        Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Log "Cleared resiliency $officeVer\$list"
+      } catch { }
+    }
+    $doNot = "HKCU:\$base\DoNotDisableAddinList"
+    New-Item -Path $doNot -Force | Out-Null
+    New-ItemProperty -Path $doNot -Name $AddinProgId -PropertyType DWord -Value 1 -Force | Out-Null
+  }
 }
 
 # --- preflight ---
@@ -267,11 +292,9 @@ Set-ItemProperty -Path $addinKey -Name "Description" -Value "Urgency / importanc
 Set-ItemProperty -Path $addinKey -Name "LoadBehavior" -Type DWord -Value 3
 Set-ItemProperty -Path $addinKey -Name "CommandLineSafe" -Type DWord -Value 0
 
-foreach ($ver in @("16.0", "15.0")) {
-  $doNotDisable = "HKCU:\Software\Microsoft\Office\$ver\Outlook\Resiliency\DoNotDisableAddinList"
-  New-Item -Path $doNotDisable -Force | Out-Null
-  New-ItemProperty -Path $doNotDisable -Name $progId -PropertyType DWord -Value 1 -Force | Out-Null
-}
+Clear-OutlookResiliency $progId
+# Ensure LoadBehavior stays 3 after resiliency wipe
+Set-ItemProperty -Path $addinKey -Name "LoadBehavior" -Type DWord -Value 3
 
 $orig = "HKCU:\Software\Microsoft\Office\Outlook\Addins\ADXTaskCracker.AddinModule"
 if (Test-Path $orig) {
@@ -294,9 +317,13 @@ else {
 $clsidConnect = "HKCU:\Software\Classes\CLSID\{C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A}\InprocServer32"
 if (-not (Test-Path $clsidConnect)) { $errors += "CLSID Connect not registered under HKCU\Software\Classes" }
 else {
-  $cb = (Get-ItemProperty -Path $clsidConnect).CodeBase
+  $props = Get-ItemProperty -Path $clsidConnect
+  $cb = $props.CodeBase
+  $server = $props.'(default)'
   if ([string]::IsNullOrWhiteSpace($cb)) { $errors += "CodeBase empty on Connect CLSID" }
   else { Write-Log "CodeBase=$cb" }
+  if ($server -ne "mscoree.dll") { $errors += "InprocServer32 default='$server' (expected mscoree.dll)" }
+  else { Write-Log "InprocServer32=mscoree.dll OK" }
 }
 
 if ($errors.Count -gt 0) {
