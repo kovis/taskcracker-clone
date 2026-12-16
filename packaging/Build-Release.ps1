@@ -65,6 +65,7 @@ if (Test-Path $bmpDeploy) {
 Copy-Item (Join-Path $pack "Install-TaskCrackerClone.ps1") $stage -Force
 Copy-Item (Join-Path $pack "Uninstall-TaskCrackerClone.ps1") $stage -Force
 Copy-Item (Join-Path $pack "Repair-Install.cmd") $stage -Force -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $pack "Test-DllLoad.ps1") $stage -Force -ErrorAction SilentlyContinue
 
 # Optional desktop host + icon (if present after build)
 foreach ($extra in @("TaskCracker.exe", "TaskCracker.ico")) {

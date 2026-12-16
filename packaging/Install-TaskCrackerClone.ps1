@@ -299,11 +299,40 @@ if (-not (Test-Path -LiteralPath (Join-Path $deploy $dllName))) {
 }
 
 $dll = Join-Path $deploy $dllName
-# Metadata only — does not load Outlook interop (regasm does, and hangs on some PCs)
+$extDll = Join-Path $deploy "Extensibility.dll"
+if (-not (Test-Path -LiteralPath $extDll)) {
+  Fail 3 "Missing Extensibility.dll next to the add-in (required dependency)."
+}
+
+# Downloaded Setup/zip often marks files as from Internet → Outlook fails with
+# «runtime error while loading the add-in». Always unblock the deploy folder.
+try {
+  Get-ChildItem -LiteralPath $deploy -Recurse -File -ErrorAction SilentlyContinue |
+    ForEach-Object { Unblock-File -LiteralPath $_.FullName -ErrorAction SilentlyContinue }
+  Write-Log "Unblocked files under deploy folder"
+} catch {
+  Write-Log "Unblock-File warn: $($_.Exception.Message)"
+}
+
+# Metadata only — does not need Outlook PIAs
 try {
   $asmName = [System.Reflection.AssemblyName]::GetAssemblyName($dll)
 } catch {
   Fail 7 "Cannot read assembly name from DLL: $($_.Exception.Message)"
+}
+
+# Prove the CLR can actually load Connect (catches missing deps / bad image)
+Write-Log "LoadFrom smoke test..."
+try {
+  $loaded = [System.Reflection.Assembly]::LoadFrom($dll)
+  $connectType = $loaded.GetType("TaskCracker.Addin.Connect", $true)
+  if ($null -eq $connectType) { throw "Type TaskCracker.Addin.Connect not found in assembly" }
+  Write-Log ("LoadFrom OK: " + $loaded.FullName)
+} catch {
+  $detail = $_.Exception.ToString()
+  if ($_.Exception.InnerException) { $detail += "`nInner: " + $_.Exception.InnerException.ToString() }
+  Write-Log "LoadFrom FAIL: $detail"
+  Fail 7 "Outlook cannot load the add-in DLL (same error as COM «runtime error while loading»).`n$detail"
 }
 $ver = $asmName.Version.ToString()
 $assemblyFull = "{0}, Version={1}, Culture=neutral, PublicKeyToken=null" -f $asmName.Name, $ver
@@ -346,6 +375,7 @@ if (Test-Path $orig) {
 Copy-Item (Join-Path $src "Uninstall-TaskCrackerClone.ps1") (Join-Path $deploy "Uninstall-TaskCrackerClone.ps1") -Force -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $src "Install-TaskCrackerClone.ps1") (Join-Path $deploy "Install-TaskCrackerClone.ps1") -Force -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $src "Repair-Install.cmd") (Join-Path $deploy "Repair-Install.cmd") -Force -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $src "Test-DllLoad.ps1") (Join-Path $deploy "Test-DllLoad.ps1") -Force -ErrorAction SilentlyContinue
 
 # --- verify ---
 $errors = @()
@@ -355,16 +385,18 @@ else {
   $lb = (Get-ItemProperty -Path $addinKey).LoadBehavior
   if ([int]$lb -ne 3) { $errors += "LoadBehavior=$lb (expected 3)" }
 }
-$clsidConnect = "HKCU:\Software\Classes\CLSID\{C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A}\InprocServer32"
-if (-not (Test-Path $clsidConnect)) { $errors += "CLSID Connect not registered under HKCU\Software\Classes" }
+$clsidRel = "Software\Classes\CLSID\{C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A}\InprocServer32"
+$clsidKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($clsidRel)
+if ($null -eq $clsidKey) { $errors += "CLSID Connect not registered under HKCU\Software\Classes" }
 else {
-  $props = Get-ItemProperty -Path $clsidConnect
-  $cb = $props.CodeBase
-  $server = $props.'(default)'
-  if ([string]::IsNullOrWhiteSpace($cb)) { $errors += "CodeBase empty on Connect CLSID" }
-  else { Write-Log "CodeBase=$cb" }
-  if ($server -ne "mscoree.dll") { $errors += "InprocServer32 default='$server' (expected mscoree.dll)" }
-  else { Write-Log "InprocServer32=mscoree.dll OK" }
+  try {
+    $cb = [string]$clsidKey.GetValue("CodeBase")
+    $server = [string]$clsidKey.GetValue($null)
+    if ([string]::IsNullOrWhiteSpace($cb)) { $errors += "CodeBase empty on Connect CLSID" }
+    else { Write-Log "CodeBase=$cb" }
+    if ($server -ne "mscoree.dll") { $errors += "InprocServer32 default='$server' (expected mscoree.dll)" }
+    else { Write-Log "InprocServer32=mscoree.dll OK" }
+  } finally { $clsidKey.Close() }
 }
 
 if ($errors.Count -gt 0) {
