@@ -139,20 +139,46 @@ if ($machine -eq 0x14C) {
   Fail 5 "Your Classic Outlook is 32-bit. TaskCracker Clone is 64-bit only.`nInstall 64-bit Microsoft 365 / Office Outlook, then retry."
 }
 
-# --- copy files ---
-Copy-Item $srcDll (Join-Path $deploy $dllName) -Force
-$ext = Join-Path $src "Extensibility.dll"
-if (Test-Path $ext) { Copy-Item $ext (Join-Path $deploy "Extensibility.dll") -Force }
+# --- copy files (skip when Setup already extracted into %LOCALAPPDATA%\TaskCrackerClone) ---
+$srcFull = [System.IO.Path]::GetFullPath($src).TrimEnd('\')
+$deployFull = [System.IO.Path]::GetFullPath($deploy).TrimEnd('\')
+$sameDir = [string]::Equals($srcFull, $deployFull, [StringComparison]::OrdinalIgnoreCase)
+Write-Log "Deploy=$deployFull sameDir=$sameDir"
 
-$bmpSrc = Join-Path $src "bitmaps"
-Get-ChildItem $src -File -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object {
-  Copy-Item $_.FullName (Join-Path $deploy $_.Name) -Force
-}
-if (Test-Path $bmpSrc) {
-  Get-ChildItem $bmpSrc -File -Filter *.png | ForEach-Object {
-    Copy-Item $_.FullName (Join-Path $deploy $_.Name) -Force
-    Copy-Item $_.FullName (Join-Path $deploy "bitmaps\$($_.Name)") -Force
+if (-not $sameDir) {
+  try {
+    Copy-Item $srcDll (Join-Path $deploy $dllName) -Force
+    $ext = Join-Path $src "Extensibility.dll"
+    if (Test-Path $ext) { Copy-Item $ext (Join-Path $deploy "Extensibility.dll") -Force }
+
+    $bmpSrc = Join-Path $src "bitmaps"
+    Get-ChildItem $src -File -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object {
+      Copy-Item $_.FullName (Join-Path $deploy $_.Name) -Force
+    }
+    if (Test-Path $bmpSrc) {
+      Get-ChildItem $bmpSrc -File -Filter *.png | ForEach-Object {
+        Copy-Item $_.FullName (Join-Path $deploy $_.Name) -Force
+        Copy-Item $_.FullName (Join-Path $deploy "bitmaps\$($_.Name)") -Force
+      }
+    }
+  } catch {
+    Fail 7 "Failed to copy files into $deployFull : $($_.Exception.Message)"
   }
+} else {
+  Write-Log "Skip copy — package already in deploy folder (Inno Setup)."
+  # Ensure bitmaps\ mirror exists for runtime LoadIcon paths
+  $bmpDir = Join-Path $deploy "bitmaps"
+  if (-not (Test-Path $bmpDir)) { New-Item -ItemType Directory -Force -Path $bmpDir | Out-Null }
+  Get-ChildItem $deploy -File -Filter *.png -ErrorAction SilentlyContinue | ForEach-Object {
+    $dest = Join-Path $bmpDir $_.Name
+    if (-not (Test-Path $dest)) {
+      Copy-Item $_.FullName $dest -Force -ErrorAction SilentlyContinue
+    }
+  }
+}
+
+if (-not (Test-Path -LiteralPath (Join-Path $deploy $dllName))) {
+  Fail 3 "DLL missing after copy step: $(Join-Path $deploy $dllName)"
 }
 
 $dll = Join-Path $deploy $dllName
@@ -204,6 +230,7 @@ if (Test-Path $orig) {
 
 Copy-Item (Join-Path $src "Uninstall-TaskCrackerClone.ps1") (Join-Path $deploy "Uninstall-TaskCrackerClone.ps1") -Force -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $src "Install-TaskCrackerClone.ps1") (Join-Path $deploy "Install-TaskCrackerClone.ps1") -Force -ErrorAction SilentlyContinue
+Copy-Item (Join-Path $src "Repair-Install.cmd") (Join-Path $deploy "Repair-Install.cmd") -Force -ErrorAction SilentlyContinue
 
 # --- verify ---
 $errors = @()
