@@ -203,6 +203,14 @@ namespace TaskCracker.Addin
         public string GetCustomUI(string ribbonID)
         {
             Log("GetCustomUI " + ribbonID, null);
+            // Outlook calls GetCustomUI for Explorer AND every inspector type.
+            // Returning explorer <tab> XML for Mail.Compose/Task/etc. can make Office
+            // drop ALL ribbon customizations from this add-in (tab missing, pane still works).
+            if (!string.Equals(ribbonID, "Microsoft.Outlook.Explorer", StringComparison.OrdinalIgnoreCase))
+            {
+                Log("GetCustomUI skip — ribbon only for Explorer", null);
+                return null;
+            }
             if (string.IsNullOrEmpty(_ribbonXml)) _ribbonXml = DefaultRibbonXml();
             return _ribbonXml;
         }
@@ -365,6 +373,7 @@ namespace TaskCracker.Addin
                 {
                     if (_pane == null)
                     {
+                        Log("CreateCTP…", null);
                         _pane = _ctpFactory.CreateCTP("TaskCrackerClone.MatrixPane", I18n.AppName, Type.Missing);
                         _pane.DockPosition = MsoCTPDockPosition.msoCTPDockPositionRight;
                         try { _pane.Width = 1100; } catch { }
@@ -547,7 +556,7 @@ namespace TaskCracker.Addin
         {
             return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
                 "<customUI xmlns=\"http://schemas.microsoft.com/office/2009/07/customui\" onLoad=\"Ribbon_Load\">" +
-                "<ribbon><tabs><tab id=\"tabTaskCracker\" label=\"TASKCRACKER\">" +
+                "<ribbon><tabs><tab id=\"tabTaskCracker\" label=\"TASKCRACKER\" insertAfterMso=\"TabMail\">" +
                 "<group id=\"grpOpen\" label=\"Pane\">" +
                 "<button id=\"btnOpen\" label=\"TaskCracker\" size=\"large\" onAction=\"OnOpenPane\" imageMso=\"NewTask\"/>" +
                 "<button id=\"btnPopOut\" label=\"In a separate window\" size=\"large\" onAction=\"OnPopOut\" imageMso=\"WindowNew\"/>" +
