@@ -556,7 +556,7 @@ namespace TaskCracker.Addin
         {
             return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
                 "<customUI xmlns=\"http://schemas.microsoft.com/office/2009/07/customui\" onLoad=\"Ribbon_Load\">" +
-                "<ribbon><tabs><tab id=\"tabTaskCracker\" label=\"TASKCRACKER\" insertAfterMso=\"TabMail\">" +
+                "<ribbon><tabs><tab id=\"tabTaskCracker\" label=\"TASKCRACKER\">" +
                 "<group id=\"grpOpen\" label=\"Pane\">" +
                 "<button id=\"btnOpen\" label=\"TaskCracker\" size=\"large\" onAction=\"OnOpenPane\" imageMso=\"NewTask\"/>" +
                 "<button id=\"btnPopOut\" label=\"In a separate window\" size=\"large\" onAction=\"OnPopOut\" imageMso=\"WindowNew\"/>" +
