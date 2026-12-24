@@ -19,6 +19,9 @@ if (-not $Version) {
   $Version = (Get-Date -Format "yyyy.M.d")
 }
 
+& (Join-Path $pack "Test-RegistryProviderBroken.ps1")
+if ($LASTEXITCODE -ne 0) { throw "Install scripts use the HKCU: provider (breaks on DLP PCs) — see Test-RegistryProviderBroken.ps1" }
+
 Write-Host "Building..."
 & (Join-Path $root "build.ps1")
 if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed" }

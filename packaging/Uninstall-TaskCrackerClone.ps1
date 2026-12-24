@@ -25,15 +25,29 @@ if ((Test-Path $dll) -and (Test-Path $regasm)) {
   }
 }
 
-Remove-Item "HKCU:\Software\Microsoft\Office\Outlook\Addins\TaskCrackerClone.Connect" -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item "HKCU:\Software\Classes\TaskCrackerClone.Connect" -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item "HKCU:\Software\Classes\TaskCrackerClone.MatrixPane" -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item "HKCU:\Software\Classes\CLSID\{C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A}" -Recurse -Force -ErrorAction SilentlyContinue
-Remove-Item "HKCU:\Software\Classes\CLSID\{B8D4F02A-1C5E-4A9B-8F3D-7E6C5B4A3921}" -Recurse -Force -ErrorAction SilentlyContinue
+# Microsoft.Win32.Registry, not the HKCU: provider — see Install-TaskCrackerClone.ps1
+# (HKCU\Software enumeration can fail with ERROR_MORE_DATA on DLP-managed PCs).
+$hkcu = [Microsoft.Win32.Registry]::CurrentUser
+foreach ($rel in @(
+    "Software\Microsoft\Office\Outlook\Addins\TaskCrackerClone.Connect",
+    "Software\Classes\TaskCrackerClone.Connect",
+    "Software\Classes\TaskCrackerClone.MatrixPane",
+    "Software\Classes\CLSID\{C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A}",
+    "Software\Classes\CLSID\{B8D4F02A-1C5E-4A9B-8F3D-7E6C5B4A3921}"
+  )) {
+  try { $hkcu.DeleteSubKeyTree($rel, $false) }
+  catch { Write-Warning "Cannot remove HKCU\$rel : $($_.Exception.Message)" }
+}
 
-$resiliency = "HKCU:\Software\Microsoft\Office\16.0\Outlook\Resiliency\DoNotDisableAddinList"
-if (Test-Path $resiliency) {
-  Remove-ItemProperty -Path $resiliency -Name "TaskCrackerClone.Connect" -ErrorAction SilentlyContinue
+foreach ($officeVer in @("16.0", "15.0")) {
+  $rel = "Software\Microsoft\Office\$officeVer\Outlook\Resiliency\DoNotDisableAddinList"
+  try {
+    $key = $hkcu.OpenSubKey($rel, $true)
+    if ($null -ne $key) {
+      try { $key.DeleteValue("TaskCrackerClone.Connect", $false) }
+      finally { $key.Close() }
+    }
+  } catch { Write-Warning "Cannot clean HKCU\$rel : $($_.Exception.Message)" }
 }
 
 # Keep settings.json / log by default; remove binaries + chrome

@@ -30,7 +30,11 @@ $dllName = "TaskCracker.Addin.dll"
 $srcDll = Join-Path $src $dllName
 $logPath = Join-Path $deploy "install-log.txt"
 $progId = "TaskCrackerClone.Connect"
-$addinKey = "HKCU:\Software\Microsoft\Office\Outlook\Addins\$progId"
+# HKCU is written only via Microsoft.Win32.Registry, never the HKCU: provider.
+# On some corp PCs (e.g. InfoWatch DLP) enumerating HKCU\Software fails with
+# ERROR_MORE_DATA (0x800700EA), and New-Item for a new HKCU key depends on it.
+$addinRel = "Software\Microsoft\Office\Outlook\Addins\$progId"
+$addinKeyDisplay = "HKCU\$addinRel"
 
 function Write-Log([string]$msg) {
   $line = "[{0:yyyy-MM-dd HH:mm:ss}] {1}" -f (Get-Date), $msg
@@ -55,6 +59,13 @@ function Fail([int]$code, [string]$msg) {
     } catch { }
   }
   exit $code
+}
+
+# Last resort: unhandled errors must still end the log with FAIL, not stop silently.
+trap {
+  $detail = $_.Exception.ToString()
+  if ($_.InvocationInfo) { $detail += "`nAt: " + $_.InvocationInfo.PositionMessage }
+  Fail 1 "Unexpected installer error:`n$detail"
 }
 
 function Get-PeMachine([string]$path) {
@@ -114,6 +125,26 @@ function Set-RegString([string]$RelativePath, [string]$Name, [string]$Value) {
   finally { $key.Close() }
 }
 
+function Set-RegDword([string]$RelativePath, [string]$Name, [int]$Value) {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($RelativePath)
+  try { $key.SetValue($Name, $Value, [Microsoft.Win32.RegistryValueKind]::DWord) }
+  finally { $key.Close() }
+}
+
+function Test-RegKey([string]$RelativePath) {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($RelativePath)
+  if ($null -eq $key) { return $false }
+  $key.Close()
+  return $true
+}
+
+function Get-RegValue([string]$RelativePath, [string]$Name) {
+  $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($RelativePath)
+  if ($null -eq $key) { return $null }
+  try { return $key.GetValue($Name) }
+  finally { $key.Close() }
+}
+
 function Register-DotNetComClass {
   param(
     [Parameter(Mandatory)][string]$ProgId,
@@ -154,17 +185,17 @@ function Clear-OutlookResiliency([string]$AddinProgId) {
   foreach ($officeVer in @("16.0", "15.0")) {
     $base = "Software\Microsoft\Office\$officeVer\Outlook\Resiliency"
     foreach ($list in @("DisabledItems", "CrashingAddinList", "NotificationReminderAddinData")) {
-      $path = "HKCU:\$base\$list"
-      if (-not (Test-Path $path)) { continue }
+      $rel = "$base\$list"
+      if (-not (Test-RegKey $rel)) { continue }
       try {
         # Binary blobs — wipe list so Outlook retries our add-in
-        Remove-Item -Path $path -Recurse -Force -ErrorAction SilentlyContinue
+        [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($rel, $false)
         Write-Log "Cleared resiliency $officeVer\$list"
-      } catch { }
+      } catch {
+        Write-Log "WARN: cannot clear resiliency $officeVer\$list : $($_.Exception.Message)"
+      }
     }
-    $doNot = "HKCU:\$base\DoNotDisableAddinList"
-    New-Item -Path $doNot -Force | Out-Null
-    New-ItemProperty -Path $doNot -Name $AddinProgId -PropertyType DWord -Value 1 -Force | Out-Null
+    Set-RegDword "$base\DoNotDisableAddinList" $AddinProgId 1
   }
 }
 
@@ -394,24 +425,37 @@ try {
     -ClassName "TaskCracker.Addin.UI.MatrixPaneControl" `
     -AssemblyFullName $assemblyFull -CodeBase $codeBase -VersionLeaf $ver
 } catch {
-  Fail 7 "HKCU COM registration failed: $($_.Exception.Message)"
+  Fail 7 "HKCU COM registration failed:`n$($_.Exception.ToString())"
 }
 Write-Log "COM keys written"
 
-New-Item -Path $addinKey -Force | Out-Null
-Set-ItemProperty -Path $addinKey -Name "FriendlyName" -Value "TaskCracker Clone"
-Set-ItemProperty -Path $addinKey -Name "Description" -Value "Urgency / importance matrix for Outlook tasks"
-Set-ItemProperty -Path $addinKey -Name "LoadBehavior" -Type DWord -Value 3
-Set-ItemProperty -Path $addinKey -Name "CommandLineSafe" -Type DWord -Value 0
+try {
+  Set-RegString $addinRel "FriendlyName" "TaskCracker Clone"
+  Set-RegString $addinRel "Description" "Urgency / importance matrix for Outlook tasks"
+  Set-RegDword $addinRel "LoadBehavior" 3
+  Set-RegDword $addinRel "CommandLineSafe" 0
+  Write-Log "Outlook add-in key written: $addinKeyDisplay"
+} catch {
+  Fail 7 "Writing Outlook add-in key $addinKeyDisplay failed:`n$($_.Exception.ToString())"
+}
 
-Clear-OutlookResiliency $progId
-# Ensure LoadBehavior stays 3 after resiliency wipe
-Set-ItemProperty -Path $addinKey -Name "LoadBehavior" -Type DWord -Value 3
+try {
+  Clear-OutlookResiliency $progId
+  # Ensure LoadBehavior stays 3 after resiliency wipe
+  Set-RegDword $addinRel "LoadBehavior" 3
+  Write-Log "Resiliency DoNotDisableAddinList set (16.0, 15.0)"
+} catch {
+  Fail 7 "Outlook resiliency registry update failed:`n$($_.Exception.ToString())"
+}
 
-$orig = "HKCU:\Software\Microsoft\Office\Outlook\Addins\ADXTaskCracker.AddinModule"
-if (Test-Path $orig) {
-  Set-ItemProperty -Path $orig -Name "LoadBehavior" -Type DWord -Value 0
-  Write-Log "Disabled commercial ADXTaskCracker add-in (LoadBehavior=0)"
+$origRel = "Software\Microsoft\Office\Outlook\Addins\ADXTaskCracker.AddinModule"
+try {
+  if (Test-RegKey $origRel) {
+    Set-RegDword $origRel "LoadBehavior" 0
+    Write-Log "Disabled commercial ADXTaskCracker add-in (LoadBehavior=0)"
+  }
+} catch {
+  Write-Log "WARN: cannot disable ADXTaskCracker add-in: $($_.Exception.Message)"
 }
 
 Copy-Item (Join-Path $src "Uninstall-TaskCrackerClone.ps1") (Join-Path $deploy "Uninstall-TaskCrackerClone.ps1") -Force -ErrorAction SilentlyContinue
@@ -422,10 +466,11 @@ Copy-Item (Join-Path $src "Test-DllLoad.ps1") (Join-Path $deploy "Test-DllLoad.p
 # --- verify ---
 $errors = @()
 if (-not (Test-Path -LiteralPath $dll)) { $errors += "DLL missing at $dll" }
-if (-not (Test-Path $addinKey)) { $errors += "Add-in registry key missing: $addinKey" }
+if (-not (Test-RegKey $addinRel)) { $errors += "Add-in registry key missing: $addinKeyDisplay" }
 else {
-  $lb = (Get-ItemProperty -Path $addinKey).LoadBehavior
-  if ([int]$lb -ne 3) { $errors += "LoadBehavior=$lb (expected 3)" }
+  $lb = Get-RegValue $addinRel "LoadBehavior"
+  if ($null -eq $lb -or [int]$lb -ne 3) { $errors += "LoadBehavior=$lb (expected 3)" }
+  else { Write-Log "LoadBehavior=3 OK" }
 }
 $clsidRel = "Software\Classes\CLSID\{C9E5A13B-2D6F-4C8E-9A0B-1F2E3D4C5B6A}\InprocServer32"
 $clsidKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($clsidRel)

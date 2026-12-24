@@ -57,7 +57,7 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 2.4.14
+.\Build-Release.ps1 -Version 2.4.15
 ```
 
 ---
@@ -74,7 +74,7 @@ cd packaging
 
 ## Version
 
-**2.4.14** — TASKCRACKER ribbon tab at the end again (removed insertAfterMso=TabMail). Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
+**2.4.15** — Setup no longer fails after "COM keys written" on corporate PCs where PowerShell cannot enumerate HKCU\Software (e.g. InfoWatch DLP, ERROR_MORE_DATA): all HKCU writes go through .NET Registry, failures are logged with FAIL. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 
