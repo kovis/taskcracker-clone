@@ -1,10 +1,10 @@
-TaskCracker Matrix 2.4.16 — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
+TaskCracker 2.4.17 — матрица Эйзенхауэра (важность × срок) для Classic Outlook.
 
 Community-форк оригинального TaskCracker for Outlook (последняя 2.3).
 Продолжает идею автора после того, как продукт был заброшен.
 Неофициальный независимый проект Kovis (MIT).
 
-Бесплатно · https://github.com/kovis/taskcracker-clone
+Бесплатно · https://github.com/kovis/taskcracker
 Сайт: https://kovis.app/ · Поддержка: hello@kovis.app
 Донат: https://pay.cloudtips.ru/p/93c9f42e
 

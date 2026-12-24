@@ -9,12 +9,12 @@
 ;
 ; Build:
 ;   cd packaging
-;   .\Build-Release.ps1 -Version 2.4.16
+;   .\Build-Release.ps1 -Version 2.4.17
 ;   & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" TaskCrackerClone.iss
 
-#define MyAppName "TaskCracker Clone"
+#define MyAppName "TaskCracker"
 ; Original TaskCracker for Outlook ended at 2.3 — clone continues as 2.4.x
-#define MyAppVersion "2.4.16"
+#define MyAppVersion "2.4.17"
 #define MyAppPublisher "Kovis"
 #define StageDir "..\dist\TaskCrackerClone-" + MyAppVersion
 #define DotNet48Url "https://download.microsoft.com/download/2/9/3/293C9E01-C255-41A6-BB7A-A1F824EDA37C/ndp48-x86-x64-allos-enu.exe"
@@ -30,7 +30,7 @@ DisableDirPage=yes
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputDir=..\dist
-OutputBaseFilename=TaskCrackerClone-Setup-{#MyAppVersion}
+OutputBaseFilename=TaskCracker-Setup-{#MyAppVersion}
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=lowest
@@ -97,7 +97,7 @@ begin
   end;
 
   if MsgBox(
-      'Для TaskCracker Clone нужен .NET Framework 4.8 (сейчас не найден).' + #13#10 + #13#10 +
+      'Для TaskCracker нужен .NET Framework 4.8 (сейчас не найден).' + #13#10 + #13#10 +
       'Установщик скачает официальный пакет Microsoft (~70 МБ) и запустит его.' + #13#10 +
       'Потребуются права администратора (UAC).' + #13#10 + #13#10 +
       '.NET Framework 4.8 is required but not found.' + #13#10 +

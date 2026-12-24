@@ -16,4 +16,4 @@ if (Test-Path $dll) {
 Remove-Item "HKCU:\Software\Microsoft\Office\Outlook\Addins\TaskCrackerClone.Connect" -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item "HKCU:\Software\Classes\TaskCrackerClone.Connect" -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item "HKCU:\Software\Classes\TaskCrackerClone.MatrixPane" -Recurse -Force -ErrorAction SilentlyContinue
-Write-Host "Unregistered TaskCracker Clone"
+Write-Host "Unregistered TaskCracker"

@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Install TaskCracker Clone COM add-in for Classic Outlook (per-user, no admin).
+  Install TaskCracker COM add-in for Classic Outlook (per-user, no admin).
 .DESCRIPTION
   Preflight + register + verify. Exit codes:
     0  OK
@@ -53,7 +53,7 @@ function Fail([int]$code, [string]$msg) {
       Add-Type -AssemblyName System.Windows.Forms -ErrorAction SilentlyContinue
       [System.Windows.Forms.MessageBox]::Show(
         $msg + "`n`nLog: $logPath",
-        "TaskCracker Clone — installation failed",
+        "TaskCracker — installation failed",
         [System.Windows.Forms.MessageBoxButtons]::OK,
         [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
     } catch { }
@@ -211,7 +211,7 @@ function Get-PowerShell64Path {
 
 # --- preflight ---
 New-Item -ItemType Directory -Force -Path $deploy, (Join-Path $deploy "bitmaps") | Out-Null
-Write-Log "=== TaskCracker Clone install start ==="
+Write-Log "=== TaskCracker install start ==="
 Write-Log "User=$env:USERNAME Computer=$env:COMPUTERNAME"
 Write-Log "Source=$src"
 Write-Log ("Is64BitOS={0} Is64BitProcess={1} PSEdition={2}" -f `
@@ -220,7 +220,7 @@ Write-Log ("Is64BitOS={0} Is64BitProcess={1} PSEdition={2}" -f `
 # Add-in DLL is x64-only — never run registration under WOW64 PowerShell
 if (-not [Environment]::Is64BitProcess) {
   if (-not [Environment]::Is64BitOperatingSystem) {
-    Fail 5 "64-bit Windows is required. TaskCracker Clone is an x64 Outlook add-in."
+    Fail 5 "64-bit Windows is required. TaskCracker is an x64 Outlook add-in."
   }
   $ps64 = Get-PowerShell64Path
   if (-not $ps64) {
@@ -294,7 +294,7 @@ try {
 } catch { }
 Write-Log "DotNetRelease=$netRelease"
 if ($netRelease -lt 528040) {
-  Fail 4 ".NET Framework 4.8 not found (Release=$netRelease). Run TaskCrackerClone-Setup — it can download and install .NET 4.8 (admin/UAC), or install manually:`nhttps://dotnet.microsoft.com/download/dotnet-framework/net48"
+  Fail 4 ".NET Framework 4.8 not found (Release=$netRelease). Run TaskCracker-Setup — it can download and install .NET 4.8 (admin/UAC), or install manually:`nhttps://dotnet.microsoft.com/download/dotnet-framework/net48"
 }
 
 $outlookExes = @(Find-ClassicOutlookExe)
@@ -316,7 +316,7 @@ try {
 }
 Write-Log ("OutlookPE=0x{0:X}" -f $machine)
 if ($machine -eq 0x14C) {
-  Fail 5 "Your Classic Outlook is 32-bit. TaskCracker Clone is 64-bit only.`nInstall 64-bit Microsoft 365 / Office Outlook, then retry."
+  Fail 5 "Your Classic Outlook is 32-bit. TaskCracker is 64-bit only.`nInstall 64-bit Microsoft 365 / Office Outlook, then retry."
 }
 
 # --- copy files (skip when Setup already extracted into %LOCALAPPDATA%\TaskCrackerClone) ---
@@ -430,7 +430,7 @@ try {
 Write-Log "COM keys written"
 
 try {
-  Set-RegString $addinRel "FriendlyName" "TaskCracker Clone"
+  Set-RegString $addinRel "FriendlyName" "TaskCracker"
   Set-RegString $addinRel "Description" "Urgency / importance matrix for Outlook tasks"
   Set-RegDword $addinRel "LoadBehavior" 3
   Set-RegDword $addinRel "CommandLineSafe" 0
@@ -503,11 +503,11 @@ Write-Log "VERIFY OK"
 Write-Log "Next: start Classic Outlook → tab TASKCRACKER"
 if (-not $Quiet) {
   Write-Host ""
-  Write-Host "Installed TaskCracker Clone"
+  Write-Host "Installed TaskCracker"
   Write-Host "  Folder: $deploy"
   Write-Host "  Log:    $logPath"
   Write-Host ""
   Write-Host "Open Classic Outlook → TASKCRACKER tab."
-  Write-Host "If missing: File → Options → Add-ins → COM Add-ins → enable TaskCracker Clone."
+  Write-Host "If missing: File → Options → Add-ins → COM Add-ins → enable TaskCracker."
 }
 exit 0

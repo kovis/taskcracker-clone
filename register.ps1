@@ -32,7 +32,7 @@ foreach ($clsid in @(
 $progId = "TaskCrackerClone.Connect"
 $key = "HKCU:\Software\Microsoft\Office\Outlook\Addins\$progId"
 New-Item -Path $key -Force | Out-Null
-Set-ItemProperty -Path $key -Name "FriendlyName" -Value "TaskCracker Clone"
+Set-ItemProperty -Path $key -Name "FriendlyName" -Value "TaskCracker"
 Set-ItemProperty -Path $key -Name "Description" -Value "Urgency / importance matrix for Outlook tasks"
 Set-ItemProperty -Path $key -Name "LoadBehavior" -Type DWord -Value 3
 Set-ItemProperty -Path $key -Name "CommandLineSafe" -Type DWord -Value 0
@@ -49,4 +49,4 @@ if (Test-Path $orig) {
 Write-Host "Registered from: $dll"
 Write-Host "CodeBase: $codeBase"
 Write-Host "Log: $env:LOCALAPPDATA\TaskCrackerClone\addin.log"
-Write-Host "Fully quit Outlook, start again, enable TaskCracker Clone in COM Add-ins if needed."
+Write-Host "Fully quit Outlook, start again, enable TaskCracker in COM Add-ins if needed."

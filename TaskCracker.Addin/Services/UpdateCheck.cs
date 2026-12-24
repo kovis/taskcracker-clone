@@ -7,6 +7,7 @@ using System.IO;
 using System.Net;
 using System.Reflection;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -29,11 +30,13 @@ namespace TaskCracker.Addin.Services
     /// </summary>
     public static class UpdateCheck
     {
-        public const string Repo = "kovis/taskcracker-clone";
+        public const string Repo = "kovis/taskcracker";
         public const string ReleasesUrl = "https://github.com/" + Repo + "/releases";
-        const string AssetPrefix = "TaskCrackerClone-Setup-";
         const string ApiUrl = "https://api.github.com/repos/" + Repo + "/releases/latest";
-        const string DownloadPrefix = "https://github.com/" + Repo + "/releases/download/";
+        // Installed copies must keep finding updates if the repo or Setup file is renamed later:
+        // GitHub redirects the API of a renamed repo, so accept any kovis repo and both Setup names.
+        static readonly Regex AssetPattern = new Regex(@"^TaskCracker(Clone)?-Setup-[0-9.]+\.exe$", RegexOptions.IgnoreCase);
+        static readonly Regex DownloadPattern = new Regex(@"^https://github\.com/kovis/[A-Za-z0-9._-]+/releases/download/", RegexOptions.IgnoreCase);
         static readonly TimeSpan Interval = TimeSpan.FromHours(24);
 
         static UpdateInfo _known;
@@ -109,14 +112,11 @@ namespace TaskCracker.Addin.Services
                 object nameValue;
                 if (!asset.TryGetValue("name", out nameValue)) continue;
                 string name = nameValue as string;
-                if (name == null
-                    || !name.StartsWith(AssetPrefix, StringComparison.OrdinalIgnoreCase)
-                    || !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
-                    || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) continue;
+                if (name == null || !AssetPattern.IsMatch(name)) continue;
                 object url;
                 if (!asset.TryGetValue("browser_download_url", out url)) continue;
                 string link = url as string;
-                if (link == null || !link.StartsWith(DownloadPrefix, StringComparison.OrdinalIgnoreCase)) continue;
+                if (link == null || !DownloadPattern.IsMatch(link)) continue;
                 object size;
                 asset.TryGetValue("size", out size);
                 var info = new UpdateInfo();
@@ -125,7 +125,11 @@ namespace TaskCracker.Addin.Services
                 info.AssetName = name;
                 info.DownloadUrl = link;
                 info.Size = size == null ? 0 : Convert.ToInt64(size, CultureInfo.InvariantCulture);
-                info.PageUrl = ReleasesUrl + "/tag/" + tag;
+                object page;
+                string pageUrl = root.TryGetValue("html_url", out page) ? page as string : null;
+                info.PageUrl = pageUrl != null && pageUrl.StartsWith("https://github.com/kovis/", StringComparison.OrdinalIgnoreCase)
+                    ? pageUrl
+                    : ReleasesUrl + "/tag/" + tag;
                 return info;
             }
             return null;

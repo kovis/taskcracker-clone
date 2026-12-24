@@ -1,4 +1,4 @@
-# TaskCracker Clone — Eisenhower matrix for Classic Outlook
+# TaskCracker — Eisenhower matrix for Classic Outlook (unofficial fork)
 
 **Free & open-source** COM add-in for **Microsoft Outlook** (Windows): manage tasks on an **Eisenhower urgency × importance matrix** — overdue, today, tomorrow, this week, and later.
 
@@ -6,8 +6,8 @@
 > Unofficial independent project by Kovis. **Not affiliated** with the original TaskCracker product.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/kovis/taskcracker-clone)](https://github.com/kovis/taskcracker-clone/releases)
-[![Downloads](https://img.shields.io/github/downloads/kovis/taskcracker-clone/total)](https://github.com/kovis/taskcracker-clone/releases)
+[![Release](https://img.shields.io/github/v/release/kovis/taskcracker)](https://github.com/kovis/taskcracker/releases)
+[![Downloads](https://img.shields.io/github/downloads/kovis/taskcracker/total)](https://github.com/kovis/taskcracker/releases)
 
 **Keywords / ключи:** Outlook add-in · COM add-in · матрица Эйзенхауэра · задачи Outlook · TaskCracker alternative · GTD · productivity · Classic Outlook · матрица задач · важность и срок
 
@@ -15,7 +15,7 @@
 
 ## Download / Скачать
 
-→ **[Setup.exe (Windows)](https://github.com/kovis/taskcracker-clone/releases/latest)** — per-user install, no admin.
+→ **[Setup.exe (Windows)](https://github.com/kovis/taskcracker/releases/latest)** — per-user install, no admin.
 
 Close Outlook before installing. Works with **Classic Outlook** (desktop Win32), not the new Outlook Store app.
 
@@ -58,14 +58,14 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 2.4.16
+.\Build-Release.ps1 -Version 2.4.17
 ```
 
 ---
 
 ## Russian blurb (для каталогов и статей)
 
-**TaskCracker Clone** — бесплатное открытое дополнение для классического Outlook: матрица задач по важности и сроку (метод Эйзенхауэра / GTD). Альтернатива коммерческому TaskCracker без сервера лицензий. Установка на пользователя, исходники на GitHub (MIT).
+**TaskCracker** — неофициальное бесплатное открытое дополнение для классического Outlook: матрица задач по важности и сроку (метод Эйзенхауэра / GTD). Продолжает коммерческий TaskCracker for Outlook 2.3, но без сервера лицензий. Установка на пользователя, исходники на GitHub (MIT).
 
 Поиск: аддон Outlook матрица задач, Eisenhower matrix Outlook, TaskCracker аналог, COM add-in задачи, матрица Эйзенхауэра Outlook.
 
@@ -75,7 +75,7 @@ cd packaging
 
 ## Version
 
-**2.4.16** — TaskCracker checks GitHub for a newer release once a day (and on demand in Settings → About), downloads Setup and installs it after you exit Outlook; dialogs and the matrix no longer drift at 125–200% display scaling. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
+**2.4.17** — one product name, TaskCracker, everywhere (ribbon, About, Setup, Outlook add-ins list); the repository moved to `kovis/taskcracker`, and the update check keeps working if the repository or Setup file is renamed. Since 2.4.16 TaskCracker checks GitHub for a newer release once a day (and on demand in Settings → About), downloads Setup and installs it after you exit Outlook. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 
@@ -83,7 +83,7 @@ cd packaging
 
 ## Links
 
-- Releases: https://github.com/kovis/taskcracker-clone/releases  
+- Releases: https://github.com/kovis/taskcracker/releases  
 - Website: https://kovis.app/  
 - Support: hello@kovis.app  
 - Donate: https://pay.cloudtips.ru/p/93c9f42e  

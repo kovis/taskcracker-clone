@@ -12,7 +12,7 @@ namespace TaskCracker.Addin.UI
     {
         const string PublisherUrl = "https://kovis.app/";
         const string SupportEmail = "hello@kovis.app";
-        const string GitHubUrl = "https://github.com/kovis/taskcracker-clone";
+        const string GitHubUrl = "https://github.com/kovis/taskcracker";
         const string DonateUrl = "https://pay.cloudtips.ru/p/93c9f42e";
 
         readonly AppSettings _s;
@@ -320,7 +320,7 @@ namespace TaskCracker.Addin.UI
             y = AddLink(p, "https://kovis.app", PublisherUrl, y);
             y += 4;
             y = AddAboutLabel(p, "GitHub:", y, false);
-            y = AddLink(p, "github.com/kovis/taskcracker-clone", GitHubUrl, y);
+            y = AddLink(p, "github.com/kovis/taskcracker", GitHubUrl, y);
             y += 4;
             y = AddAboutLabel(p, I18n.AboutEmail + ":", y, false);
             y = AddLink(p, SupportEmail, "mailto:" + SupportEmail, y);

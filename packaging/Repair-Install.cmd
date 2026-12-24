@@ -1,5 +1,5 @@
 @echo off
-:: Re-register TaskCracker Clone ignoring PowerShell ExecutionPolicy (common corp default: Restricted)
+:: Re-register TaskCracker ignoring PowerShell ExecutionPolicy (common corp default: Restricted)
 :: Always use 64-bit PowerShell — add-in DLL is /platform:x64 (32-bit PS → BadImageFormatException)
 cd /d "%~dp0"
 

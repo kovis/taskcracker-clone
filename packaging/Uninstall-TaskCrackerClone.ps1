@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Unregister and remove TaskCracker Clone (per-user).
+  Unregister and remove TaskCracker (per-user).
 #>
 $ErrorActionPreference = "Continue"
 
@@ -58,5 +58,5 @@ if (Test-Path $deploy) {
   Remove-Item (Join-Path $deploy "bitmaps") -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host "Uninstalled TaskCracker Clone registry entries."
+Write-Host "Uninstalled TaskCracker registry entries."
 Write-Host "Optional: delete folder $deploy to remove settings/log too."

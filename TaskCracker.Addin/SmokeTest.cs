@@ -61,11 +61,22 @@ namespace TaskCracker.Addin
             Ok("release picks Setup.exe", info != null && info.AssetName == "TaskCrackerClone-Setup-2.4.16.exe",
                 info == null ? "null" : info.AssetName);
             Ok("release size", info != null && info.Size == 2206465, "");
-            Ok("release page", info != null && info.PageUrl == "https://github.com/kovis/taskcracker-clone/releases/tag/v2.4.16", "");
+            Ok("release page fallback", info != null && info.PageUrl == "https://github.com/kovis/taskcracker/releases/tag/v2.4.16",
+                info == null ? "null" : info.PageUrl);
+            UpdateInfo withPage = UpdateCheck.ParseRelease(release.Replace("{\"tag_name\":\"v2.4.16\",",
+                "{\"tag_name\":\"v2.4.16\",\"html_url\":\"https://github.com/kovis/taskcracker/releases/tag/v2.4.16\","));
+            Ok("release page from html_url", withPage != null && withPage.PageUrl == "https://github.com/kovis/taskcracker/releases/tag/v2.4.16", "");
 
             string foreign = release.Replace("https://github.com/kovis/taskcracker-clone/releases/download/", "https://example.com/");
             Ok("foreign download host rejected", UpdateCheck.ParseRelease(foreign) == null, "");
             Ok("release without Setup.exe", UpdateCheck.ParseRelease("{\"tag_name\":\"v2.4.16\",\"assets\":[]}") == null, "");
+
+            const string renamed = "{\"tag_name\":\"v2.5.0\",\"assets\":["
+                + "{\"name\":\"TaskCracker-Setup-2.5.0.exe\",\"size\":7,\"browser_download_url\":\"https://github.com/kovis/taskcracker/releases/download/v2.5.0/TaskCracker-Setup-2.5.0.exe\"}]}";
+            UpdateInfo next = UpdateCheck.ParseRelease(renamed);
+            Ok("renamed repo + Setup accepted", next != null && next.AssetName == "TaskCracker-Setup-2.5.0.exe", "");
+            Ok("other owner rejected", UpdateCheck.ParseRelease(renamed.Replace("github.com/kovis/", "github.com/evil/")) == null, "");
+            Ok("odd Setup name rejected", UpdateCheck.ParseRelease(renamed.Replace("\"name\":\"TaskCracker-Setup-2.5.0.exe\"", "\"name\":\"..\\\\TaskCracker-Setup-2.5.0.exe\"")) == null, "");
         }
 
         static void TestColumnManagers()

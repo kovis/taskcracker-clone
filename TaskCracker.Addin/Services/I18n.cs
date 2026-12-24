@@ -127,7 +127,7 @@ namespace TaskCracker.Addin.Services
         public static string SettingsPerformance { get { return T("Performance", "Производительность"); } }
         public static string SettingsAdvanced { get { return T("Advanced", "Дополнительные"); } }
         public static string SettingsAbout { get { return T("About", "О программе"); } }
-        public static string AboutAppName { get { return T("TaskCracker Matrix", "TaskCracker Matrix"); } }
+        public static string AboutAppName { get { return T("TaskCracker", "TaskCracker"); } }
         public static string AboutVersion { get { return T("Version {0}", "Версия {0}"); } }
         public static string AboutVersionLineage
         {

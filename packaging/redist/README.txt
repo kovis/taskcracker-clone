@@ -7,5 +7,5 @@ Download from Microsoft:
 Place the file here as:
   ndp48-x86-x64-allos-enu.exe
 
-If present next to Setup.exe under redist\, TaskCrackerClone-Setup will use it
+If present next to Setup.exe under redist\, TaskCracker-Setup will use it
 instead of downloading (~70 MB). Do not commit the .exe to git.

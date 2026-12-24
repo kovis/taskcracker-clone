@@ -1,7 +1,7 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Build add-in and produce a shareable zip: TaskCrackerClone-vX.Y.Z.zip
+  Build add-in and produce a shareable zip: TaskCracker-X.Y.Z.zip
 .EXAMPLE
   .\Build-Release.ps1
   .\Build-Release.ps1 -Version 1.0.0
@@ -81,7 +81,7 @@ foreach ($extra in @("TaskCracker.exe", "TaskCracker.ico")) {
 }
 
 $readme = @"
-TaskCracker Clone $Version — Classic Outlook COM add-in
+TaskCracker $Version — Classic Outlook COM add-in
 =====================================================
 
 Requirements
@@ -107,17 +107,17 @@ Install (per user, no admin)
 
 Or build Setup.exe (Inno Setup 6):
   ISCC.exe packaging\TaskCrackerClone.iss
-  → dist\TaskCrackerClone-Setup-$Version.exe
+  → dist\TaskCracker-Setup-$Version.exe
 
 If the tab is missing: File → Options → Add-ins → COM Add-ins →
-enable "TaskCracker Clone".
+enable "TaskCracker".
 
 Uninstall
   .\Uninstall-TaskCrackerClone.ps1
 "@
 Set-Content -Path (Join-Path $stage "README.txt") -Value $readme -Encoding UTF8
 
-$zip = Join-Path $outRoot "$stageName.zip"
+$zip = Join-Path $outRoot "TaskCracker-$Version.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip)
@@ -139,7 +139,7 @@ if ($iscc) {
   Write-Host "Compiling Setup.exe with Inno Setup..."
   & $iscc (Join-Path $pack "TaskCrackerClone.iss")
   if ($LASTEXITCODE -eq 0) {
-    Write-Host "  Setup:  $(Join-Path $outRoot "TaskCrackerClone-Setup-$Version.exe")"
+    Write-Host "  Setup:  $(Join-Path $outRoot "TaskCracker-Setup-$Version.exe")"
   }
 } else {
   Write-Host ""
