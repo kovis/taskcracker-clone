@@ -25,6 +25,7 @@ namespace TaskCracker.Addin.UI
         readonly Button _navPerf;
         readonly Button _navAdvanced;
         readonly Button _navAbout;
+        readonly FormScaler _dpi;
 
         CheckBox _showFlag, _showPercent, _showFolder, _showReminders, _showCats, _showRecur, _showAssignee, _showState;
         CheckBox _autoHide, _darkTheme, _hideNav, _viewInFooter, _limitItems, _enableLog, _showPst;
@@ -41,7 +42,7 @@ namespace TaskCracker.Addin.UI
             MinimizeBox = false;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(560, 520);
-            Font = new Font("Segoe UI", 9f);
+            Font = UiDpi.LogicalFont("Segoe UI", 9f);
             BackColor = Color.White;
             AppIcon.Apply(this);
 
@@ -85,9 +86,9 @@ namespace TaskCracker.Addin.UI
             bottom.Controls.Add(cancel);
             bottom.Resize += (s, e) =>
             {
-                cancel.Left = bottom.Width - cancel.Width - 12;
-                ok.Left = cancel.Left - ok.Width - 8;
-                ok.Top = cancel.Top = 10;
+                cancel.Left = bottom.Width - cancel.Width - Px(12);
+                ok.Left = cancel.Left - ok.Width - Px(8);
+                ok.Top = cancel.Top = Px(10);
             };
 
             Controls.Add(body);
@@ -102,6 +103,24 @@ namespace TaskCracker.Addin.UI
             {
                 if (DialogResult == DialogResult.OK) ApplyToSettings();
             };
+
+            _dpi = new FormScaler(this);
+            _dpi.Apply(UiDpi.ScaleAt(Cursor.Position));
+        }
+
+        int Px(int value)
+        {
+            return _dpi == null ? value : _dpi.Px(value);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (_dpi != null && UiDpi.IsDpiChanged(ref m))
+            {
+                _dpi.OnDpiChanged(ref m);
+                return;
+            }
+            base.WndProc(ref m);
         }
 
         Button MkNav(string text, int index)
@@ -289,6 +308,7 @@ namespace TaskCracker.Addin.UI
 
             y = AddAboutLabel(p, I18n.AboutAppName, y, true);
             y = AddAboutLabel(p, string.Format(I18n.AboutVersion, ver), y, false);
+            y = AddUpdateCheck(p, y);
             y = AddAboutLabel(p, I18n.AboutVersionLineage, y, false);
             y = AddAboutLabel(p, I18n.AboutPublisher, y, false);
             y = AddAboutLabel(p, "© 2026 Kovis · MIT License", y, false);
@@ -309,6 +329,53 @@ namespace TaskCracker.Addin.UI
             return p;
         }
 
+        int AddUpdateCheck(Panel p, int y)
+        {
+            var check = new LinkLabel
+            {
+                Text = I18n.UpdateCheckLink,
+                Left = 8,
+                Top = y,
+                AutoSize = true,
+                LinkColor = Color.FromArgb(0, 102, 204),
+                ActiveLinkColor = Color.FromArgb(0, 70, 140),
+                Font = UiDpi.LogicalFont("Segoe UI", 9f)
+            };
+            var status = new Label
+            {
+                Left = 8,
+                Top = y + 22,
+                AutoSize = true,
+                MaximumSize = new Size(360, 0),
+                ForeColor = Color.FromArgb(90, 90, 90),
+                Font = UiDpi.LogicalFont("Segoe UI", 9f),
+                UseMnemonic = false
+            };
+            check.LinkClicked += delegate
+            {
+                check.Enabled = false;
+                status.Text = I18n.UpdateChecking;
+                UpdateCheck.CheckAsync(this, delegate(UpdateInfo info, Exception error)
+                {
+                    if (IsDisposed) return;
+                    check.Enabled = true;
+                    if (error != null)
+                        status.Text = string.Format(I18n.UpdateCheckFailed, error.Message);
+                    else if (info == null)
+                        status.Text = string.Format(I18n.UpdateLatest, UpdateCheck.Show(UpdateCheck.Current));
+                    else
+                    {
+                        status.Text = string.Format(I18n.UpdateAvailable, UpdateCheck.Show(info.Version));
+                        UpdateCheck.Known = info;
+                        UpdateForm.Offer(info);
+                    }
+                });
+            };
+            p.Controls.Add(check);
+            p.Controls.Add(status);
+            return y + 48;
+        }
+
         static int AddAboutLabel(Panel p, string text, int y, bool bold)
         {
             var lbl = new Label
@@ -318,7 +385,7 @@ namespace TaskCracker.Addin.UI
                 Top = y,
                 AutoSize = true,
                 MaximumSize = new Size(360, 0),
-                Font = bold ? new Font("Segoe UI Semibold", 11f) : new Font("Segoe UI", 9f),
+                Font = bold ? UiDpi.LogicalFont("Segoe UI Semibold", 11f) : UiDpi.LogicalFont("Segoe UI", 9f),
                 ForeColor = Color.FromArgb(40, 40, 40)
             };
             p.Controls.Add(lbl);
@@ -335,7 +402,7 @@ namespace TaskCracker.Addin.UI
                 AutoSize = true,
                 LinkColor = Color.FromArgb(0, 102, 204),
                 ActiveLinkColor = Color.FromArgb(0, 70, 140),
-                Font = new Font("Segoe UI", 9f),
+                Font = UiDpi.LogicalFont("Segoe UI", 9f),
                 Tag = url
             };
             link.LinkClicked += (s, e) =>
@@ -363,7 +430,7 @@ namespace TaskCracker.Addin.UI
                 BackColor = Color.FromArgb(236, 236, 236),
                 TextAlign = ContentAlignment.MiddleLeft,
                 Padding = new Padding(8, 0, 0, 0),
-                Font = new Font("Segoe UI Semibold", 9f)
+                Font = UiDpi.LogicalFont("Segoe UI Semibold", 9f)
             };
             p.Controls.Add(hdr);
             return y + 28;

@@ -86,6 +86,14 @@
                   imageMso="PropertySheet"
                   screentip="Настройки"
                   supertip="Параметры отображения, WIP и О программе"/>
+          <button id="btnUpdate"
+                  getLabel="GetUpdateLabel"
+                  getVisible="GetUpdateVisible"
+                  size="large"
+                  onAction="OnUpdate"
+                  imageMso="UpgradeDocument"
+                  screentip="Новая версия TaskCracker"
+                  supertip="Скачать с GitHub и установить после закрытия Outlook"/>
         </group>
       </tab>
     </tabs>

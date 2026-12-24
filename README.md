@@ -33,6 +33,7 @@ Close Outlook before installing. Works with **Classic Outlook** (desktop Win32),
 | Filters: mailboxes, categories, types, status, MIT | Фильтры: ящики, категории, типы, статус, MIT |
 | Flagged mail & calendar items (optional) | Письма с флагом и встречи (опционально) |
 | Install to `%LOCALAPPDATA%` (HKCU) | Установка в профиль пользователя без админа |
+| Daily update check on GitHub; Setup installs after you exit Outlook | Раз в сутки проверяет обновления на GitHub; установщик ставит их после выхода из Outlook |
 
 ---
 
@@ -57,7 +58,7 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 2.4.15
+.\Build-Release.ps1 -Version 2.4.16
 ```
 
 ---
@@ -74,7 +75,7 @@ cd packaging
 
 ## Version
 
-**2.4.15** — Setup no longer fails after "COM keys written" on corporate PCs where PowerShell cannot enumerate HKCU\Software (e.g. InfoWatch DLP, ERROR_MORE_DATA): all HKCU writes go through .NET Registry, failures are logged with FAIL. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
+**2.4.16** — TaskCracker checks GitHub for a newer release once a day (and on demand in Settings → About), downloads Setup and installs it after you exit Outlook; dialogs and the matrix no longer drift at 125–200% display scaling. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 

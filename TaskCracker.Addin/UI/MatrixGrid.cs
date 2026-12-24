@@ -1599,14 +1599,16 @@ namespace TaskCracker.Addin.UI
                 dlg.Text = title;
                 dlg.FormBorderStyle = FormBorderStyle.FixedDialog;
                 dlg.StartPosition = FormStartPosition.CenterParent;
+                dlg.Font = UiDpi.LogicalFont("Segoe UI", 9f);
                 dlg.ClientSize = new Size(360, 80);
                 dlg.MaximizeBox = false;
                 dlg.MinimizeBox = false;
                 TextBox tb = new TextBox { Left = 12, Top = 16, Width = 250, Text = initial ?? "" };
-                Button ok = new Button { Text = "OK", Left = 270, Top = 14, DialogResult = DialogResult.OK };
+                Button ok = new Button { Text = "OK", Left = 270, Top = 14, Width = 75, Height = 26, DialogResult = DialogResult.OK };
                 dlg.Controls.Add(tb);
                 dlg.Controls.Add(ok);
                 dlg.AcceptButton = ok;
+                new FormScaler(dlg).Apply(UiDpi.ScaleAt(Cursor.Position));
                 return dlg.ShowDialog(FindForm()) == DialogResult.OK ? tb.Text : null;
             }
         }

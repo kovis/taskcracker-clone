@@ -16,6 +16,8 @@ namespace TaskCracker.Addin.UI
         Color _border = MatrixColors.NormalItemBorder;
         Color _strip = Color.FromArgb(200, 160, 80);
         bool _showCat;
+        float _scale = 1f;
+        Font _font = UiDpi.LogicalFont("Segoe UI", 8.25f);
 
         public ItemMoveForm()
         {
@@ -56,16 +58,35 @@ namespace TaskCracker.Addin.UI
             _strip = category.IsEmpty ? Color.FromArgb(200, 160, 80) : category;
             BackColor = _back;
 
+            float scale = UiDpi.ScaleAt(Cursor.Position);
+            if (Math.Abs(scale - _scale) > 0.01f)
+            {
+                _scale = scale;
+                Font old = _font;
+                _font = UiDpi.ScaleFont(UiDpi.LogicalFont("Segoe UI", 8.25f), scale);
+                old.Dispose();
+            }
+
             int w;
             using (var g = CreateGraphics())
-            using (var font = new Font("Segoe UI", 8.25f))
             {
-                Size sz = TextRenderer.MeasureText(g, _text, font, new Size(320, 22),
+                Size sz = TextRenderer.MeasureText(g, _text, _font, new Size(S(320), S(22)),
                     TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding);
-                w = Math.Min(280, Math.Max(80, sz.Width + 16 + (_showCat ? 10 : 0)));
+                w = Math.Min(S(280), Math.Max(S(80), sz.Width + S(16) + (_showCat ? S(10) : 0)));
             }
-            Size = new Size(w, 22);
+            Size = new Size(w, S(22));
             Invalidate();
+        }
+
+        int S(int px)
+        {
+            return (int)Math.Round(px * _scale);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _font.Dispose();
+            base.Dispose(disposing);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -78,10 +99,10 @@ namespace TaskCracker.Addin.UI
             using (Pen p = new Pen(_border))
                 g.DrawRectangle(p, 0, 0, r.Width - 1, r.Height - 1);
 
-            int rightPad = 4;
+            int rightPad = S(4);
             if (_showCat)
             {
-                const int mark = 5; // CATEGORY_MARK_WIDTH — full 5px of colour
+                int mark = S(5); // CATEGORY_MARK_WIDTH — 5px of colour at 96 DPI
                 Color[] marks = MatrixModel.ColorsForCategories(_cats);
                 if (marks.Length == 0) marks = new[] { _strip };
                 // Match Office2013: X = Right - mark - i*mark (i=0 at right edge)
@@ -111,16 +132,13 @@ namespace TaskCracker.Addin.UI
                     g.SmoothingMode = oldSmooth;
                     g.PixelOffsetMode = oldPixel;
                 }
-                rightPad = marks.Length * mark + 4;
+                rightPad = marks.Length * mark + S(4);
             }
 
-            using (Font font = new Font("Segoe UI", 8.25f))
-            {
-                TextRenderer.DrawText(g, _text, font,
-                    new Rectangle(4, 0, r.Width - 4 - rightPad, r.Height),
-                    MatrixColors.Text,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
-            }
+            TextRenderer.DrawText(g, _text, _font,
+                new Rectangle(S(4), 0, r.Width - S(4) - rightPad, r.Height),
+                MatrixColors.Text,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
     }
 }

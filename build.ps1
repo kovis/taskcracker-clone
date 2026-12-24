@@ -31,6 +31,7 @@ $sources = @(
     "Services\MatrixModel.cs",
     "Services\OutlookTaskService.cs",
     "Services\OutlookStoreWatch.cs",
+    "Services\UpdateCheck.cs",
     "UI\MatrixColors.cs",
     "UI\UiDpi.cs",
     "UI\MatrixGrid.cs",
@@ -39,6 +40,7 @@ $sources = @(
     "UI\FilterPanel.cs",
     "UI\FilterForm.cs",
     "UI\SettingsForm.cs",
+    "UI\UpdateForm.cs",
     "UI\MatrixPaneControl.cs"
 )
 
@@ -57,7 +59,7 @@ if (Test-Path -LiteralPath $appIco) {
   $lines.Add('/resource:"' + $appIco + '",TaskCracker.Addin.TaskCracker.ico')
 }
 # Framework refs
-foreach ($r in @("$fx\System.dll","$fx\System.Core.dll","$fx\System.Drawing.dll","$fx\System.Windows.Forms.dll","$fx\System.Xml.dll")) {
+foreach ($r in @("$fx\System.dll","$fx\System.Core.dll","$fx\System.Drawing.dll","$fx\System.Windows.Forms.dll","$fx\System.Xml.dll","$fx\System.Web.Extensions.dll")) {
   $lines.Add('/reference:"' + $r + '"')
 }
 # Embed Office interop (/link) so machines without PIAs in GAC still load the add-in.
@@ -153,7 +155,7 @@ if (Test-Path -LiteralPath $appIco) {
   $exeLines.Add('/win32icon:"' + $appIco + '"')
   $exeLines.Add('/resource:"' + $appIco + '",TaskCracker.Addin.TaskCracker.ico')
 }
-foreach ($r in @("$fx\System.dll","$fx\System.Core.dll","$fx\System.Drawing.dll","$fx\System.Windows.Forms.dll","$fx\System.Xml.dll",$ext,"$fx\Microsoft.CSharp.dll")) {
+foreach ($r in @("$fx\System.dll","$fx\System.Core.dll","$fx\System.Drawing.dll","$fx\System.Windows.Forms.dll","$fx\System.Xml.dll","$fx\System.Web.Extensions.dll",$ext,"$fx\Microsoft.CSharp.dll")) {
   $exeLines.Add('/reference:"' + $r + '"')
 }
 $exeLines.Add('/link:"' + $outlook + '"')

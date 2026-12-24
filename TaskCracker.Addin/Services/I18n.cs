@@ -91,6 +91,7 @@ namespace TaskCracker.Addin.Services
         public static string Filter { get { return T("Filter", "Фильтр"); } }
         public static string Filters { get { return T("Filters", "Фильтры"); } }
         public static string Search { get { return T("Search (Ctrl+E)", "Поиск (Ctrl+E)"); } }
+        public static string SearchTip { get { return T("Search the matrix (Ctrl+E). Esc clears.", "Поиск по матрице (Ctrl+E). Esc очищает."); } }
         public static string OpenPane { get { return T("Open TaskCracker", "Открыть TaskCracker"); } }
         public static string RibbonTab { get { return "TASKCRACKER"; } }
         public static string RibbonGroupView { get { return T("View", "Вид"); } }
@@ -150,6 +151,24 @@ namespace TaskCracker.Addin.Services
         public static string AboutWebsite { get { return T("Website", "Сайт"); } }
         public static string AboutEmail { get { return T("Support", "Поддержка"); } }
         public static string AboutDonate { get { return T("Support the project", "Поддержать проект"); } }
+        public static string UpdateCheckLink { get { return T("Check for updates", "Проверить обновления"); } }
+        public static string UpdateChecking { get { return T("Checking GitHub…", "Проверяю GitHub…"); } }
+        public static string UpdateLatest { get { return T("You have the latest version {0}.", "У вас последняя версия {0}."); } }
+        public static string UpdateCheckFailed { get { return T("Could not reach GitHub: {0}", "Не удалось связаться с GitHub: {0}"); } }
+        public static string UpdateAvailable { get { return T("Version {0} is available", "Доступна версия {0}"); } }
+        public static string UpdateRibbon { get { return T("Update to {0}", "Обновить до {0}"); } }
+        public static string UpdateCurrent { get { return T("You have {0}.", "Сейчас стоит {0}."); } }
+        public static string UpdateAfterOutlook { get { return T("It will install after you exit Outlook.", "Установится, когда вы закроете Outlook."); } }
+        public static string UpdateNow { get { return T("It will install right away.", "Установится сразу."); } }
+        public static string UpdateWhatsNew { get { return T("What's new", "Что нового"); } }
+        public static string UpdateInstall { get { return T("Update", "Обновить"); } }
+        public static string UpdateLater { get { return T("Later", "Позже"); } }
+        public static string UpdateSkip { get { return T("Skip this version", "Пропустить версию"); } }
+        public static string UpdatePage { get { return T("Open page", "Открыть страницу"); } }
+        public static string UpdateDownloading { get { return T("Downloading Setup {0}…", "Скачиваю установщик {0}…"); } }
+        public static string UpdateFailed { get { return T("Download failed: {0}", "Не удалось скачать: {0}"); } }
+        public static string UpdateStarted { get { return T("Setup is running.", "Установка запущена."); } }
+        public static string UpdateStartedWaiting { get { return T("Done. Exit Outlook (File → Exit): TaskCracker will update and offer to reopen Outlook.", "Готово. Закройте Outlook (Файл → Выход): TaskCracker обновится и предложит снова открыть Outlook."); } }
         public static string SettingsLanguage { get { return T("Language", "Язык"); } }
         public static string SettingsDisplay { get { return T("Task display settings", "Настройки отображения задач"); } }
         public static string SettingsTheme { get { return T("Theme", "Тема"); } }

@@ -7,6 +7,7 @@ namespace TaskCracker.Addin.UI
     /// <summary>
     /// Fixed-size task preview card (replaces WinForms ToolTip which sized randomly on long bodies).
     /// Title bold + body regular — matches original CellItem tooltip.
+    /// Sizes are 96-DPI units, scaled to the monitor under the cursor.
     /// </summary>
     internal sealed class TaskHoverForm : Form
     {
@@ -15,6 +16,7 @@ namespace TaskCracker.Addin.UI
 
         readonly Label _title;
         readonly Label _body;
+        readonly FormScaler _dpi;
 
         public TaskHoverForm()
         {
@@ -26,6 +28,7 @@ namespace TaskCracker.Addin.UI
             MaximizeBox = false;
             MinimizeBox = false;
             Text = "";
+            Font = UiDpi.LogicalFont("Segoe UI", 9f);
             ClientSize = new Size(TipWidth, TipHeight);
             BackColor = Color.FromArgb(255, 255, 225);
             Padding = new Padding(1);
@@ -38,7 +41,7 @@ namespace TaskCracker.Addin.UI
                 Height = 42,
                 BackColor = Color.FromArgb(255, 255, 225),
                 ForeColor = Color.Black,
-                Font = new Font("Segoe UI", 9f, FontStyle.Bold),
+                Font = UiDpi.LogicalFont("Segoe UI", 9f, FontStyle.Bold),
                 Padding = new Padding(10, 8, 10, 2),
                 TextAlign = ContentAlignment.TopLeft,
                 UseMnemonic = false
@@ -49,7 +52,7 @@ namespace TaskCracker.Addin.UI
                 AutoSize = false,
                 BackColor = Color.FromArgb(255, 255, 225),
                 ForeColor = Color.Black,
-                Font = new Font("Segoe UI", 9f, FontStyle.Regular),
+                Font = UiDpi.LogicalFont("Segoe UI", 9f),
                 Padding = new Padding(10, 2, 10, 8),
                 TextAlign = ContentAlignment.TopLeft,
                 UseMnemonic = false
@@ -61,6 +64,7 @@ namespace TaskCracker.Addin.UI
                 using (Pen p = new Pen(Color.FromArgb(160, 160, 160)))
                     e.Graphics.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
             };
+            _dpi = new FormScaler(this);
         }
 
         protected override bool ShowWithoutActivation
@@ -79,26 +83,41 @@ namespace TaskCracker.Addin.UI
             }
         }
 
+        protected override void WndProc(ref Message m)
+        {
+            if (UiDpi.IsDpiChanged(ref m))
+            {
+                _dpi.OnDpiChanged(ref m);
+                return;
+            }
+            base.WndProc(ref m);
+        }
+
         public void ShowTip(string title, string details, Point screenNear)
         {
+            float scale = UiDpi.ScaleAt(screenNear);
+            if (Math.Abs(scale - _dpi.Factor) > 0.01f) _dpi.Apply(scale);
+
+            int tipW = _dpi.Px(TipWidth);
+            int tipH = _dpi.Px(TipHeight);
             _title.Text = title ?? "";
             _body.Text = details ?? "";
             // Fit title height to wrapped bold text (cap so body still has room)
             int titleH = TextRenderer.MeasureText(
                 _title.Text,
                 _title.Font,
-                new Size(TipWidth - 20, TipHeight / 2),
-                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height + 14;
-            _title.Height = Math.Max(28, Math.Min(72, titleH));
-            ClientSize = new Size(TipWidth, TipHeight);
+                new Size(tipW - _dpi.Px(20), tipH / 2),
+                TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height + _dpi.Px(14);
+            _title.Height = Math.Max(_dpi.Px(28), Math.Min(_dpi.Px(72), titleH));
+            ClientSize = new Size(tipW, tipH);
 
             Rectangle wa = Screen.FromPoint(screenNear).WorkingArea;
-            int x = screenNear.X + 16;
-            int y = screenNear.Y + 18;
-            if (x + TipWidth > wa.Right) x = wa.Right - TipWidth - 4;
-            if (y + TipHeight > wa.Bottom) y = screenNear.Y - TipHeight - 8;
-            if (x < wa.Left) x = wa.Left + 4;
-            if (y < wa.Top) y = wa.Top + 4;
+            int x = screenNear.X + _dpi.Px(16);
+            int y = screenNear.Y + _dpi.Px(18);
+            if (x + tipW > wa.Right) x = wa.Right - tipW - _dpi.Px(4);
+            if (y + tipH > wa.Bottom) y = screenNear.Y - tipH - _dpi.Px(8);
+            if (x < wa.Left) x = wa.Left + _dpi.Px(4);
+            if (y < wa.Top) y = wa.Top + _dpi.Px(4);
 
             Location = new Point(x, y);
             if (!Visible) Show();

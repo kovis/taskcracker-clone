@@ -9,12 +9,12 @@
 ;
 ; Build:
 ;   cd packaging
-;   .\Build-Release.ps1 -Version 2.4.15
+;   .\Build-Release.ps1 -Version 2.4.16
 ;   & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" TaskCrackerClone.iss
 
 #define MyAppName "TaskCracker Clone"
 ; Original TaskCracker for Outlook ended at 2.3 — clone continues as 2.4.x
-#define MyAppVersion "2.4.15"
+#define MyAppVersion "2.4.16"
 #define MyAppPublisher "Kovis"
 #define StageDir "..\dist\TaskCrackerClone-" + MyAppVersion
 #define DotNet48Url "https://download.microsoft.com/download/2/9/3/293C9E01-C255-41A6-BB7A-A1F824EDA37C/ndp48-x86-x64-allos-enu.exe"
@@ -186,8 +186,33 @@ begin
       mbInformation, MB_OK);
 end;
 
+{ /UPDATE comes from the add-in's «Обновить»: Setup was started while Outlook still runs
+  and holds the DLL, so wait for Outlook to exit instead of failing. }
+function IsUpdateMode(): Boolean;
+begin
+  Result := Pos('/UPDATE', Uppercase(GetCmdTail)) > 0;
+end;
+
+function OutlookRunning(): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec(ExpandConstant('{cmd}'),
+    '/C tasklist /FI "IMAGENAME eq OUTLOOK.EXE" /NH | find /I "OUTLOOK.EXE" >NUL',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
 function InitializeSetup(): Boolean;
 begin
+  if IsUpdateMode() then
+  begin
+    while OutlookRunning() do
+      Sleep(3000);
+    { Outlook may need a moment to release the DLL after its process is gone }
+    Sleep(2000);
+    Result := True;
+    exit;
+  end;
   if CheckForMutexes('Local\Outlook.*') then
   begin
     MsgBox(
@@ -273,6 +298,8 @@ begin
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
 begin
   if CurStep = ssPostInstall then
   begin
@@ -282,5 +309,13 @@ begin
       Abort;
     if not RegisterAddin() then
       Abort;
+  end;
+  if (CurStep = ssDone) and IsUpdateMode() then
+  begin
+    if MsgBox(
+        'TaskCracker обновлён до версии {#MyAppVersion}. Открыть Outlook?' + #13#10 + #13#10 +
+        'TaskCracker was updated to {#MyAppVersion}. Open Outlook?',
+        mbConfirmation, MB_YESNO) = IDYES then
+      ShellExec('', 'outlook.exe', '', '', SW_SHOWNORMAL, ewNoWait, ResultCode);
   end;
 end;

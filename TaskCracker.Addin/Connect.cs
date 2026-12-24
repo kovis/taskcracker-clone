@@ -31,6 +31,9 @@ namespace TaskCracker.Addin
         string _ribbonXml;
         Form _floatWindow;
         MatrixPaneControl _floatControl;
+        Control _ui;
+        Timer _updateTimer;
+        bool _updateBusy;
 
         static Connect()
         {
@@ -85,6 +88,7 @@ namespace TaskCracker.Addin
         {
             Log("OnDisconnection " + removeMode, null);
             StopStoreWatch();
+            StopUpdateChecks();
             try
             {
                 if (_floatWindow != null && !_floatWindow.IsDisposed)
@@ -183,6 +187,69 @@ namespace TaskCracker.Addin
             {
                 Log("OnStartupComplete FAIL", ex);
             }
+            StartUpdateChecks();
+        }
+
+        void StartUpdateChecks()
+        {
+            try
+            {
+                _ui = new Control();
+                IntPtr handle = _ui.Handle;
+                UpdateCheck.KnownChanged += OnKnownUpdateChanged;
+                _updateTimer = new Timer();
+                _updateTimer.Interval = 30000;
+                _updateTimer.Tick += OnUpdateTick;
+                _updateTimer.Start();
+            }
+            catch (Exception ex) { Log("StartUpdateChecks", ex); }
+        }
+
+        void StopUpdateChecks()
+        {
+            UpdateCheck.KnownChanged -= OnKnownUpdateChanged;
+            try { if (_updateTimer != null) { _updateTimer.Stop(); _updateTimer.Dispose(); } } catch { }
+            try { if (_ui != null) _ui.Dispose(); } catch { }
+            _updateTimer = null;
+            _ui = null;
+        }
+
+        void OnUpdateTick(object sender, EventArgs e)
+        {
+            _updateTimer.Interval = 60 * 60 * 1000;
+            if (_updateBusy || !UpdateCheck.Due()) return;
+            _updateBusy = true;
+            UpdateCheck.CheckAsync(_ui, delegate(UpdateInfo info, Exception error)
+            {
+                _updateBusy = false;
+                if (info == null || UpdateCheck.IsSkipped(info)) return;
+                Log("Update available " + UpdateCheck.Show(info.Version), null);
+                UpdateCheck.Known = info;
+                UpdateForm.Offer(info);
+            });
+        }
+
+        void OnKnownUpdateChanged()
+        {
+            try { if (_ribbon != null) _ribbon.InvalidateControl("btnUpdate"); }
+            catch (Exception ex) { Log("Ribbon invalidate btnUpdate", ex); }
+        }
+
+        public bool GetUpdateVisible(IRibbonControl control)
+        {
+            return UpdateCheck.Known != null;
+        }
+
+        public string GetUpdateLabel(IRibbonControl control)
+        {
+            UpdateInfo info = UpdateCheck.Known;
+            return info == null ? I18n.UpdateCheckLink : string.Format(I18n.UpdateRibbon, UpdateCheck.Show(info.Version));
+        }
+
+        public void OnUpdate(IRibbonControl control)
+        {
+            Log("Ribbon OnUpdate", null);
+            UpdateForm.Offer(UpdateCheck.Known);
         }
 
         public void OnBeginShutdown(ref Array custom)
@@ -573,6 +640,7 @@ namespace TaskCracker.Addin
                 "</group><group id=\"grpTools\" label=\"Tools\">" +
                 "<button id=\"btnRefresh\" label=\"Refresh\" size=\"large\" onAction=\"OnRefresh\" imageMso=\"Refresh\"/>" +
                 "<button id=\"btnSettings\" label=\"Settings\" size=\"large\" onAction=\"OnSettings\" imageMso=\"PropertySheet\"/>" +
+                "<button id=\"btnUpdate\" getLabel=\"GetUpdateLabel\" getVisible=\"GetUpdateVisible\" size=\"large\" onAction=\"OnUpdate\" imageMso=\"UpgradeDocument\"/>" +
                 "</group></tab></tabs></ribbon></customUI>";
         }
     }

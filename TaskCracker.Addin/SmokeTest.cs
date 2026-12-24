@@ -27,6 +27,7 @@ namespace TaskCracker.Addin
             TestFilterState();
             TestPaneViewSwitchAndFilters();
             TestDragSimulate();
+            TestUpdateRelease();
             Console.WriteLine();
             Console.WriteLine("PASS={0} FAIL={1}", _pass, _fail);
             return _fail == 0 ? 0 : 1;
@@ -44,6 +45,27 @@ namespace TaskCracker.Addin
                 _fail++;
                 Console.WriteLine("  FAIL " + name + " — " + detail);
             }
+        }
+
+        static void TestUpdateRelease()
+        {
+            Console.WriteLine("-- UpdateCheck");
+            Ok("ParseVersion v2.4.16", UpdateCheck.ParseVersion("v2.4.16") == new Version(2, 4, 16), "");
+            Ok("2.4.10 > 2.4.9", UpdateCheck.ParseVersion("2.4.10") > UpdateCheck.ParseVersion("2.4.9"), "");
+            Ok("ParseVersion junk", UpdateCheck.ParseVersion("latest") == null, "");
+
+            const string release = "{\"tag_name\":\"v2.4.16\",\"assets\":["
+                + "{\"name\":\"TaskCrackerClone-2.4.16.zip\",\"size\":5,\"browser_download_url\":\"https://github.com/kovis/taskcracker-clone/releases/download/v2.4.16/TaskCrackerClone-2.4.16.zip\"},"
+                + "{\"name\":\"TaskCrackerClone-Setup-2.4.16.exe\",\"size\":2206465,\"browser_download_url\":\"https://github.com/kovis/taskcracker-clone/releases/download/v2.4.16/TaskCrackerClone-Setup-2.4.16.exe\"}]}";
+            UpdateInfo info = UpdateCheck.ParseRelease(release);
+            Ok("release picks Setup.exe", info != null && info.AssetName == "TaskCrackerClone-Setup-2.4.16.exe",
+                info == null ? "null" : info.AssetName);
+            Ok("release size", info != null && info.Size == 2206465, "");
+            Ok("release page", info != null && info.PageUrl == "https://github.com/kovis/taskcracker-clone/releases/tag/v2.4.16", "");
+
+            string foreign = release.Replace("https://github.com/kovis/taskcracker-clone/releases/download/", "https://example.com/");
+            Ok("foreign download host rejected", UpdateCheck.ParseRelease(foreign) == null, "");
+            Ok("release without Setup.exe", UpdateCheck.ParseRelease("{\"tag_name\":\"v2.4.16\",\"assets\":[]}") == null, "");
         }
 
         static void TestColumnManagers()
@@ -211,6 +233,14 @@ namespace TaskCracker.Addin
                 Ok("search filters to zero loaded display path", true, ""); // ApplyFilter path exercised
                 pane.TestFilterState.Search = "";
                 pane.SetView(ViewType.TaskCracker);
+
+                pane.SearchBoxText = "UniqueSmokeXYZ";
+                Application.DoEvents();
+                Ok("Ctrl+E handled", pane.TestHandleSearchShortcut(),
+                    "focused=" + pane.SearchHasFocus + " text=" + pane.SearchBoxText);
+                Ok("Ctrl+E keeps the current query", pane.SearchBoxText == "UniqueSmokeXYZ", pane.SearchBoxText);
+                Ok("Esc clears search", pane.TestHandleSearchEscape() && pane.SearchBoxText == "",
+                    "text=" + pane.SearchBoxText);
                 form.Close();
             }
             }

@@ -173,11 +173,18 @@ namespace TaskCracker.Addin.UI
                 BorderStyle = BorderStyle.FixedSingle
             };
             try { TextBoxPlaceholder.SetPlaceholder(_search, I18n.Search); } catch { }
+            try
+            {
+                var searchTip = new ToolTip { ShowAlways = true };
+                searchTip.SetToolTip(_search, I18n.SearchTip);
+            }
+            catch { }
             _search.TextChanged += (s, e) =>
             {
                 _filterPanel.State.Search = _search.Text ?? "";
                 ApplyFilter();
             };
+            _search.KeyDown += Search_KeyDown;
 
             // Placement toggled by AppSettings.ViewSwitcherInFooter (default: footer)
             _viewBar = new FlowLayoutPanel
@@ -408,6 +415,88 @@ namespace TaskCracker.Addin.UI
             if (UiDpi.IsDpiChanged(ref m))
                 ApplyDpiChrome();
             base.WndProc(ref m);
+        }
+
+        /// <summary>Ctrl+E focuses search, matching the placeholder the pane already shows.</summary>
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.E))
+            {
+                FocusSearch();
+                return true;
+            }
+            if (keyData == Keys.Escape && SearchIsActive())
+            {
+                ClearSearchAndReturnToGrid();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        void Search_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Escape)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                ClearSearchAndReturnToGrid();
+            }
+        }
+
+        bool SearchIsActive()
+        {
+            if (_search == null) return false;
+            if (_search.Focused) return true;
+            return !string.IsNullOrEmpty(_search.Text);
+        }
+
+        /// <summary>Focus the matrix search box and select any existing query.</summary>
+        public void FocusSearch()
+        {
+            if (_search == null || !_search.IsHandleCreated) return;
+            try
+            {
+                _search.Focus();
+                _search.SelectAll();
+            }
+            catch { }
+        }
+
+        public void ClearSearchAndReturnToGrid()
+        {
+            if (_search != null && _search.TextLength > 0)
+                _search.Clear();
+            try { if (_grid != null) _grid.Focus(); }
+            catch { }
+        }
+
+        public bool SearchHasFocus
+        {
+            get { return _search != null && _search.Focused; }
+        }
+
+        public string SearchBoxText
+        {
+            get { return _search == null ? "" : (_search.Text ?? ""); }
+            set
+            {
+                if (_search == null) return;
+                _search.Text = value ?? "";
+            }
+        }
+
+        /// <summary>Smoke helper: run the same Ctrl+E path the pane uses at runtime.</summary>
+        public bool TestHandleSearchShortcut()
+        {
+            Message msg = new Message();
+            return ProcessCmdKey(ref msg, Keys.Control | Keys.E);
+        }
+
+        /// <summary>Smoke helper: run the same Escape path the pane uses at runtime.</summary>
+        public bool TestHandleSearchEscape()
+        {
+            Message msg = new Message();
+            return ProcessCmdKey(ref msg, Keys.Escape);
         }
 
         /// <summary>Scale chrome/footer/filter widths for 125%/150%/200% displays.</summary>
