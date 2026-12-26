@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Windows.Forms;
 using TaskCracker.Addin.Services;
@@ -77,6 +78,30 @@ namespace TaskCracker.Addin
             Ok("renamed repo + Setup accepted", next != null && next.AssetName == "TaskCracker-Setup-2.5.0.exe", "");
             Ok("other owner rejected", UpdateCheck.ParseRelease(renamed.Replace("github.com/kovis/", "github.com/evil/")) == null, "");
             Ok("odd Setup name rejected", UpdateCheck.ParseRelease(renamed.Replace("\"name\":\"TaskCracker-Setup-2.5.0.exe\"", "\"name\":\"..\\\\TaskCracker-Setup-2.5.0.exe\"")) == null, "");
+            TestLockedSetup();
+        }
+
+        static void TestLockedSetup()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "TaskCrackerClone-smoke-lock");
+            Directory.CreateDirectory(dir);
+            string path = Path.Combine(dir, "TaskCracker-Setup-smoke.exe");
+            string part = path + ".part";
+            File.WriteAllText(path, "old-setup");
+            File.WriteAllText(part, "new-setup");
+            FileStream held = null;
+            try
+            {
+                held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                string kept = UpdateCheck.PlaceSetup(part, path);
+                Ok("locked Setup is kept", kept == path && File.ReadAllText(path) == "old-setup", kept);
+                Ok("locked Setup drops the extra download", !File.Exists(part), "");
+            }
+            finally
+            {
+                if (held != null) held.Dispose();
+                try { Directory.Delete(dir, true); } catch { }
+            }
         }
 
         static void TestColumnManagers()

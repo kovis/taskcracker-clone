@@ -169,6 +169,7 @@ namespace TaskCracker.Addin.Services
         public static string UpdateFailed { get { return T("Download failed: {0}", "Не удалось скачать: {0}"); } }
         public static string UpdateStarted { get { return T("Setup is running.", "Установка запущена."); } }
         public static string UpdateStartedWaiting { get { return T("Done. Exit Outlook (File → Exit): TaskCracker will update and offer to reopen Outlook.", "Готово. Закройте Outlook (Файл → Выход): TaskCracker обновится и предложит снова открыть Outlook."); } }
+        public static string UpdateAlreadyRunning { get { return T("Setup is already running. Exit Outlook (File → Exit): TaskCracker will update and offer to reopen Outlook.", "Установка уже запущена. Закройте Outlook (Файл → Выход): TaskCracker обновится и предложит снова открыть Outlook."); } }
         public static string SettingsLanguage { get { return T("Language", "Язык"); } }
         public static string SettingsDisplay { get { return T("Task display settings", "Настройки отображения задач"); } }
         public static string SettingsTheme { get { return T("Theme", "Тема"); } }

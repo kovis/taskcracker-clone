@@ -194,6 +194,9 @@ namespace TaskCracker.Addin.Services
             string dir = Path.Combine(Path.GetTempPath(), "TaskCrackerClone-" + Show(info.Version));
             Directory.CreateDirectory(dir);
             string path = Path.Combine(dir, info.AssetName);
+            // A previous «Обновить» may still be running this Setup. Windows then locks the exe,
+            // and replacing it fails with access denied even though the update is already underway.
+            if (SetupReady(path, info)) return path;
             string part = path + ".part";
             using (WebClient web = Client())
                 web.DownloadFile(info.DownloadUrl, part);
@@ -207,9 +210,72 @@ namespace TaskCracker.Addin.Services
                 throw new InvalidDataException(string.Format(
                     I18n.T("The downloaded file is version {0} instead of {1}.", "В скачанном файле версия {0} вместо {1}."),
                     Show(got), Show(info.Version)));
-            if (File.Exists(path)) File.Delete(path);
+            return PlaceSetup(part, path);
+        }
+
+        /// <summary>True when this Setup file is already downloaded and matches the release.</summary>
+        internal static bool SetupReady(string path, UpdateInfo info)
+        {
+            try
+            {
+                if (info == null || string.IsNullOrEmpty(path) || !File.Exists(path)) return false;
+                if (info.Size > 0 && new FileInfo(path).Length != info.Size) return false;
+                Version got = ParseVersion(FileVersionInfo.GetVersionInfo(path).ProductVersion);
+                return got != null && got == info.Version;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// Moves the finished download onto the Setup path.
+        /// If that exe is locked by a Setup that is already running, keep the existing file.
+        /// </summary>
+        internal static string PlaceSetup(string part, string path)
+        {
+            if (File.Exists(path))
+            {
+                try { File.Delete(path); }
+                catch (IOException)
+                {
+                    return KeepLockedSetup(part, path);
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return KeepLockedSetup(part, path);
+                }
+            }
             File.Move(part, path);
             return path;
+        }
+
+        static string KeepLockedSetup(string part, string path)
+        {
+            try { File.Delete(part); } catch { }
+            if (File.Exists(path)) return path;
+            throw new IOException(path);
+        }
+
+        /// <summary>True while the downloaded Setup is waiting for Outlook or installing.</summary>
+        public static bool SetupRunning()
+        {
+            try
+            {
+                Process[] all = Process.GetProcesses();
+                bool running = false;
+                foreach (Process p in all)
+                {
+                    try
+                    {
+                        string name = p.ProcessName;
+                        if (name != null && name.StartsWith("TaskCracker-Setup", StringComparison.OrdinalIgnoreCase))
+                            running = true;
+                    }
+                    catch { }
+                    p.Dispose();
+                }
+                return running;
+            }
+            catch { return false; }
         }
 
         public static void RunInstaller(string path)

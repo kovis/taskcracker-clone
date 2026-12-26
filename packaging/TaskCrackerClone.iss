@@ -9,12 +9,12 @@
 ;
 ; Build:
 ;   cd packaging
-;   .\Build-Release.ps1 -Version 2.4.18
+;   .\Build-Release.ps1 -Version 2.4.19
 ;   & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" TaskCrackerClone.iss
 
 #define MyAppName "TaskCracker"
 ; Original TaskCracker for Outlook ended at 2.3 — clone continues as 2.4.x
-#define MyAppVersion "2.4.18"
+#define MyAppVersion "2.4.19"
 #define MyAppPublisher "Kovis"
 #define StageDir "..\dist\TaskCrackerClone-" + MyAppVersion
 #define DotNet48Url "https://download.microsoft.com/download/2/9/3/293C9E01-C255-41A6-BB7A-A1F824EDA37C/ndp48-x86-x64-allos-enu.exe"
@@ -206,6 +206,15 @@ function InitializeSetup(): Boolean;
 begin
   if IsUpdateMode() then
   begin
+    { /SILENT hides the wizard, and this wait runs before any window exists.
+      Without the message the update looks stuck, and a second «Обновить» hits the locked Setup.exe. }
+    if OutlookRunning() then
+      MsgBox(
+        'TaskCracker ждёт, пока закроется Outlook.' + #13#10 +
+        'Закройте Outlook через Файл → Выход. Установка продолжится сама.' + #13#10 + #13#10 +
+        'TaskCracker is waiting for Outlook to close.' + #13#10 +
+        'Exit Outlook with File → Exit. Setup will continue by itself.',
+        mbInformation, MB_OK);
     while OutlookRunning() do
       Sleep(3000);
     { Outlook may need a moment to release the DLL after its process is gone }

@@ -17,6 +17,7 @@ namespace TaskCracker.Addin.UI
 
         readonly UpdateInfo _info;
         readonly Label _hint;
+        readonly LinkLabel _notes;
         readonly Button _update;
         readonly Button _later;
         readonly Button _skip;
@@ -71,7 +72,7 @@ namespace TaskCracker.Addin.UI
                 Size = new Size(388, 40)
             };
 
-            var notes = new LinkLabel
+            _notes = new LinkLabel
             {
                 Text = I18n.UpdateWhatsNew,
                 LinkColor = Color.FromArgb(0, 102, 204),
@@ -79,7 +80,7 @@ namespace TaskCracker.Addin.UI
                 Location = new Point(16, 88),
                 Size = new Size(240, 20)
             };
-            notes.LinkClicked += delegate { OpenPage(); };
+            _notes.LinkClicked += delegate { OpenPage(); };
 
             _update = new Button { Text = I18n.UpdateInstall, Location = new Point(16, 124), Size = new Size(120, 28) };
             _update.Click += delegate { OnUpdate(); };
@@ -94,7 +95,7 @@ namespace TaskCracker.Addin.UI
 
             Controls.Add(title);
             Controls.Add(_hint);
-            Controls.Add(notes);
+            Controls.Add(_notes);
             Controls.Add(_update);
             Controls.Add(_later);
             Controls.Add(_skip);
@@ -103,6 +104,30 @@ namespace TaskCracker.Addin.UI
 
             _dpi = new FormScaler(this);
             _dpi.Apply(UiDpi.ScaleAt(Cursor.Position));
+            FitHint();
+        }
+
+        /// <summary>The error text is longer than the offer, so the hint grows and the buttons move down.</summary>
+        void FitHint()
+        {
+            if (_dpi == null || _hint == null) return;
+            int width = Math.Max(_dpi.Px(200), _hint.Width);
+            Size need = TextRenderer.MeasureText(_hint.Text ?? "", _hint.Font,
+                new Size(width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
+            int hintH = Math.Max(_dpi.Px(40), need.Height + _dpi.Px(4));
+            _hint.Height = hintH;
+            _notes.Top = _hint.Bottom + _dpi.Px(4);
+            int btnTop = _notes.Bottom + _dpi.Px(16);
+            _update.Top = btnTop;
+            _later.Top = btnTop;
+            _skip.Top = btnTop;
+            ClientSize = new Size(ClientSize.Width, btnTop + _update.Height + _dpi.Px(16));
+        }
+
+        void SetHint(string text)
+        {
+            _hint.Text = text;
+            FitHint();
         }
 
         void OnUpdate()
@@ -118,10 +143,15 @@ namespace TaskCracker.Addin.UI
                 Close();
                 return;
             }
+            if (UpdateCheck.SetupRunning())
+            {
+                ShowWaiting(UpdateCheck.OutlookRunning() ? I18n.UpdateAlreadyRunning : I18n.UpdateStarted);
+                return;
+            }
             _update.Enabled = false;
             _later.Enabled = false;
             _skip.Enabled = false;
-            _hint.Text = string.Format(I18n.UpdateDownloading, UpdateCheck.Show(_info.Version));
+            SetHint(string.Format(I18n.UpdateDownloading, UpdateCheck.Show(_info.Version)));
             ThreadPool.QueueUserWorkItem(delegate
             {
                 string path = null;
@@ -140,23 +170,29 @@ namespace TaskCracker.Addin.UI
             {
                 try
                 {
-                    UpdateCheck.RunInstaller(path);
-                    _started = true;
-                    _hint.Text = UpdateCheck.OutlookRunning() ? I18n.UpdateStartedWaiting : I18n.UpdateStarted;
-                    _update.Text = "OK";
-                    _update.Enabled = true;
-                    _later.Visible = false;
-                    _skip.Visible = false;
+                    if (!UpdateCheck.SetupRunning())
+                        UpdateCheck.RunInstaller(path);
+                    ShowWaiting(UpdateCheck.OutlookRunning() ? I18n.UpdateStartedWaiting : I18n.UpdateStarted);
                     return;
                 }
                 catch (Exception ex) { error = ex; }
             }
             AddinLog.Error("Update download", error);
             _failed = true;
-            _hint.Text = string.Format(I18n.UpdateFailed, error.Message);
+            SetHint(string.Format(I18n.UpdateFailed, error.Message));
             _update.Text = I18n.UpdatePage;
             _update.Enabled = true;
             _later.Enabled = true;
+        }
+
+        void ShowWaiting(string hint)
+        {
+            _started = true;
+            SetHint(hint);
+            _update.Text = "OK";
+            _update.Enabled = true;
+            _later.Visible = false;
+            _skip.Visible = false;
         }
 
         void OpenPage()
@@ -170,6 +206,7 @@ namespace TaskCracker.Addin.UI
             if (_dpi != null && UiDpi.IsDpiChanged(ref m))
             {
                 _dpi.OnDpiChanged(ref m);
+                FitHint();
                 return;
             }
             base.WndProc(ref m);
