@@ -514,7 +514,10 @@ namespace TaskCracker.Addin.UI
                 _btnPopOut.Height = (int)Math.Round(24 * s);
                 _search.Height = (int)Math.Round(22 * s);
                 if (_filterPanel != null)
+                {
                     _filterPanel.Width = (int)Math.Round(230 * s);
+                    _filterPanel.ApplyDpi();
+                }
                 LayoutChrome();
                 PerformLayout();
             }

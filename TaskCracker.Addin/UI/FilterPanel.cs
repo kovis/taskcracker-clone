@@ -18,6 +18,11 @@ namespace TaskCracker.Addin.UI
         bool _storesReady;
         ComboBox _presetCombo;
         bool _presetWiring;
+        float _dpiScale = 1f;
+        int _laidOutWidth;
+        bool _rebuilding;
+        Font _fontLabel;
+        Font _fontHead;
 
         public event Action Changed;
         public FilterState State { get { return _state; } }
@@ -42,6 +47,8 @@ namespace TaskCracker.Addin.UI
                 ForeColor = LabelFg
             };
             Controls.Add(_host);
+            HandleCreated += (s, e) => ApplyDpi();
+            Resize += (s, e) => { if (IsHandleCreated) ApplyDpi(); };
             // defaults
             Remember("uncat", true);
             Remember("tasks", true); Remember("mail", true);
@@ -57,6 +64,67 @@ namespace TaskCracker.Addin.UI
         {
             bool v;
             return _checkMemory.TryGetValue(key, out v) ? v : def;
+        }
+
+        int Px(int designPx)
+        {
+            return Math.Max(1, (int)Math.Round(designPx * _dpiScale));
+        }
+
+        Font LabelFont()
+        {
+            if (_fontLabel == null)
+                _fontLabel = UiDpi.ScaleFont(UiDpi.LogicalFont("Segoe UI", 8.25f), _dpiScale);
+            return _fontLabel;
+        }
+
+        Font HeadFont()
+        {
+            if (_fontHead == null)
+                _fontHead = UiDpi.ScaleFont(UiDpi.LogicalFont("Segoe UI Semibold", 8.25f), _dpiScale);
+            return _fontHead;
+        }
+
+        void DropFonts()
+        {
+            if (_fontLabel != null) { _fontLabel.Dispose(); _fontLabel = null; }
+            if (_fontHead != null) { _fontHead.Dispose(); _fontHead = null; }
+        }
+
+        /// <summary>Rescale row metrics when the monitor DPI or sidebar width changes.</summary>
+        public void ApplyDpi()
+        {
+            float scale = UiDpi.ScaleOf(this);
+            if (scale < 1f) scale = 1f;
+            if (Math.Abs(scale - _dpiScale) < 0.01f && Math.Abs(Width - _laidOutWidth) <= 1)
+                return;
+            ApplyScale(scale);
+        }
+
+        /// <summary>Force a scale. Smoke tests use this to check 150% layout at 96 DPI.</summary>
+        internal void ApplyScale(float scale)
+        {
+            if (scale < 1f) scale = 1f;
+            if (Math.Abs(scale - _dpiScale) >= 0.01f)
+                DropFonts();
+            _dpiScale = scale;
+            Font = LabelFont();
+            _host.Font = LabelFont();
+            _host.Padding = new Padding(Px(6), Px(4), Px(6), Px(4));
+            Rebuild();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            if (UiDpi.IsDpiChanged(ref m))
+                ApplyDpi();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) DropFonts();
+            base.Dispose(disposing);
         }
 
         public void ApplyTheme()
@@ -231,60 +299,70 @@ namespace TaskCracker.Addin.UI
 
         void Rebuild()
         {
+            if (_rebuilding) return;
+            _rebuilding = true;
+            try
+            {
             _suppress = true;
             _host.SuspendLayout();
             _host.Controls.Clear();
-            int y = 4;
+            int y = Px(4);
             // Prefer fixed sidebar width — ClientSize is often 0 during ctor Rebuild.
-            int w = Math.Max(200, Math.Max(Width, _host.ClientSize.Width) - 24);
+            int w = Math.Max(Px(200), Math.Max(Width, _host.ClientSize.Width) - Px(24));
 
             y = AddPresetRow(_host, w, y);
 
             y = Section(_host, I18n.Accounts, w, y, "account");
             if (_mailStores.Count == 0)
-                y = Check(_host, "(Outlook)", "acc:name:(Outlook)", Recall("acc:name:(Outlook)", true), y);
+                y = Check(_host, "(Outlook)", "acc:name:(Outlook)", Recall("acc:name:(Outlook)", true), y, w);
             else
             {
                 foreach (MailStoreInfo s in _mailStores)
                 {
                     string key = AccountKey(s);
-                    y = Check(_host, s.DisplayName, key, Recall(key, true), y);
+                    y = Check(_host, s.DisplayName, key, Recall(key, true), y, w);
                 }
             }
 
             y = Section(_host, I18n.CatHeader, w, y, "cat");
-            y = CheckColor(_host, I18n.NoCategory, "uncat", Color.FromArgb(180, 180, 180), Recall("uncat", true), y);
+            y = CheckColor(_host, I18n.NoCategory, "uncat", Color.FromArgb(180, 180, 180), Recall("uncat", true), y, w);
             foreach (string name in SortedCategories(_categoryNames))
-                y = CheckColor(_host, name, "cat:" + name, MatrixModel.ColorForCategory(name), Recall("cat:" + name, true), y);
+                y = CheckColor(_host, name, "cat:" + name, MatrixModel.ColorForCategory(name), Recall("cat:" + name, true), y, w);
 
             y = Section(_host, I18n.Objects, w, y, "obj");
-            y = Check(_host, I18n.ObjTasks, "tasks", Recall("tasks", true), y);
-            y = Check(_host, I18n.ObjMail, "mail", Recall("mail", true), y);
-            y = Check(_host, I18n.ObjMeetings, "meetings", Recall("meetings", true), y);
-            y = Check(_host, I18n.ObjContacts, "contacts", Recall("contacts", false), y);
-            y = Check(_host, I18n.ObjNotes, "notes", Recall("notes", false), y);
-            y = Check(_host, I18n.ObjRss, "rss", Recall("rss", false), y);
+            y = Check(_host, I18n.ObjTasks, "tasks", Recall("tasks", true), y, w);
+            y = Check(_host, I18n.ObjMail, "mail", Recall("mail", true), y, w);
+            y = Check(_host, I18n.ObjMeetings, "meetings", Recall("meetings", true), y, w);
+            y = Check(_host, I18n.ObjContacts, "contacts", Recall("contacts", false), y, w);
+            y = Check(_host, I18n.ObjNotes, "notes", Recall("notes", false), y, w);
+            y = Check(_host, I18n.ObjRss, "rss", Recall("rss", false), y, w);
 
             y = Section(_host, I18n.MineDelegated, w, y, "own");
-            y = Check(_host, I18n.Mine, "mine", Recall("mine", true), y);
-            y = Check(_host, I18n.Delegated, "delegated", Recall("delegated", true), y);
+            y = Check(_host, I18n.Mine, "mine", Recall("mine", true), y, w);
+            y = Check(_host, I18n.Delegated, "delegated", Recall("delegated", true), y, w);
 
             y = Section(_host, I18n.Status, w, y, "st");
-            y = Check(_host, I18n.StNotStarted, "ns", Recall("ns", true), y);
-            y = Check(_host, I18n.StInProgress, "ip", Recall("ip", true), y);
-            y = Check(_host, I18n.StWaiting, "wait", Recall("wait", true), y);
-            y = Check(_host, I18n.StDeferred, "def", Recall("def", true), y);
-            y = Check(_host, I18n.StCompleted, "done", Recall("done", false), y);
+            y = Check(_host, I18n.StNotStarted, "ns", Recall("ns", true), y, w);
+            y = Check(_host, I18n.StInProgress, "ip", Recall("ip", true), y, w);
+            y = Check(_host, I18n.StWaiting, "wait", Recall("wait", true), y, w);
+            y = Check(_host, I18n.StDeferred, "def", Recall("def", true), y, w);
+            y = Check(_host, I18n.StCompleted, "done", Recall("done", false), y, w);
 
             if (AppSettings.Inst.EnableMitFocus)
             {
                 y = Section(_host, "MIT", w, y, "mit");
-                y = Check(_host, I18n.FilterMitOnly, "mitOnly", Recall("mitOnly", false), y);
+                y = Check(_host, I18n.FilterMitOnly, "mitOnly", Recall("mitOnly", false), y, w);
             }
 
             _host.ResumeLayout();
-            _suppress = false;
+            _laidOutWidth = Width;
             SyncStateFromUi();
+            }
+            finally
+            {
+                _suppress = false;
+                _rebuilding = false;
+            }
         }
 
         int AddPresetRow(Control parent, int width, int y)
@@ -295,20 +373,20 @@ namespace TaskCracker.Addin.UI
                 Left = 0,
                 Top = y,
                 AutoSize = true,
-                Font = new Font("Segoe UI Semibold", 8.25f),
+                Font = HeadFont(),
                 ForeColor = LabelFg,
                 BackColor = PanelBack
             };
             parent.Controls.Add(lbl);
-            y += 18;
+            y += Math.Max(Px(18), lbl.PreferredHeight + Px(2));
             _presetCombo = new ComboBox
             {
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 Left = 0,
                 Top = y,
-                Width = Math.Max(180, width),
-                Height = 24,
-                Font = new Font("Segoe UI", 8.25f)
+                Width = Math.Max(Px(180), width),
+                Height = Px(24),
+                Font = LabelFont()
             };
             _presetCombo.Items.Add(I18n.PresetAll);
             _presetCombo.Items.Add(I18n.PresetFocus);
@@ -324,7 +402,7 @@ namespace TaskCracker.Addin.UI
                 ApplyPreset(PresetIdFromIndex(_presetCombo.SelectedIndex), true);
             };
             parent.Controls.Add(_presetCombo);
-            return y + 30;
+            return y + Px(30);
         }
 
         static int PresetIndex(string id)
@@ -354,13 +432,14 @@ namespace TaskCracker.Addin.UI
         int Section(Control parent, string title, int width, int y, string groupKey)
         {
             // Original TaskFilterControl: caption LEFT, «Все | Ничего» RIGHT — never overlap.
-            int rowW = Math.Max(200, width);
+            int rowW = Math.Max(Px(200), width);
+            int rowH = Px(20);
             var row = new Panel
             {
                 Left = 0,
                 Top = y,
                 Width = rowW,
-                Height = 20,
+                Height = rowH,
                 BackColor = Color.Transparent
             };
 
@@ -368,15 +447,17 @@ namespace TaskCracker.Addin.UI
             {
                 Text = I18n.FilterNone,
                 AutoSize = true,
+                Font = LabelFont(),
                 LinkColor = MatrixColors.Link,
                 Tag = "none:" + groupKey,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
             };
-            var sep = new Label { Text = "|", AutoSize = true, ForeColor = Color.Gray, Anchor = AnchorStyles.Top | AnchorStyles.Right };
+            var sep = new Label { Text = "|", AutoSize = true, Font = LabelFont(), ForeColor = Color.Gray, Anchor = AnchorStyles.Top | AnchorStyles.Right };
             var linkAll = new LinkLabel
             {
                 Text = I18n.FilterAll,
                 AutoSize = true,
+                Font = LabelFont(),
                 LinkColor = MatrixColors.Link,
                 Tag = "all:" + groupKey,
                 Anchor = AnchorStyles.Top | AnchorStyles.Right
@@ -384,22 +465,22 @@ namespace TaskCracker.Addin.UI
             linkAll.LinkClicked += LinkClicked;
             linkNone.LinkClicked += LinkClicked;
 
-            linkNone.Left = rowW - linkNone.PreferredWidth - 2;
-            sep.Left = linkNone.Left - sep.PreferredWidth - 4;
-            linkAll.Left = sep.Left - linkAll.PreferredWidth - 4;
-            linkNone.Top = linkAll.Top = sep.Top = 2;
+            linkNone.Left = rowW - linkNone.PreferredWidth - Px(2);
+            sep.Left = linkNone.Left - sep.PreferredWidth - Px(4);
+            linkAll.Left = sep.Left - linkAll.PreferredWidth - Px(4);
+            linkNone.Top = linkAll.Top = sep.Top = Px(2);
 
-            int linksLeft = linkAll.Left - 6;
+            int linksLeft = linkAll.Left - Px(6);
             var lbl = new Label
             {
                 Text = title,
                 Left = 0,
-                Top = 2,
-                Width = Math.Max(40, linksLeft),
-                Height = 16,
+                Top = Px(2),
+                Width = Math.Max(Px(40), linksLeft),
+                Height = Px(16),
                 AutoSize = false,
                 AutoEllipsis = true,
-                Font = new Font("Segoe UI Semibold", 8.25f),
+                Font = HeadFont(),
                 ForeColor = LabelFg,
                 BackColor = PanelBack
             };
@@ -410,7 +491,7 @@ namespace TaskCracker.Addin.UI
             row.Controls.Add(linkNone);
             parent.Controls.Add(row);
 
-            y += 22;
+            y += rowH + Px(2);
             parent.Controls.Add(new Label
             {
                 Left = 0,
@@ -419,19 +500,19 @@ namespace TaskCracker.Addin.UI
                 Width = rowW,
                 BackColor = Color.FromArgb(210, 210, 210)
             });
-            return y + 8;
+            return y + Px(8);
         }
 
-        int Check(Control parent, string text, string tag, bool on, int y)
+        int Check(Control parent, string text, string tag, bool on, int y, int width)
         {
             // Outlook CTP / Office theme paints CheckBox.Text white on light panels —
             // keep an empty checkbox and put the caption in a normal Label.
-            return AddCheckRow(parent, text, tag, on, y, 2, null);
+            return AddCheckRow(parent, text, tag, on, y, Px(2), null, width);
         }
 
-        int CheckColor(Control parent, string text, string tag, Color color, bool on, int y)
+        int CheckColor(Control parent, string text, string tag, Color color, bool on, int y, int width)
         {
-            return AddCheckRow(parent, text, tag, on, y, 2, color);
+            return AddCheckRow(parent, text, tag, on, y, Px(2), color, width);
         }
 
         // Original TaskFilterControl: [checkbox] [color chip] [caption] — chips never left of checkbox.
@@ -459,9 +540,14 @@ namespace TaskCracker.Addin.UI
             foreach (string n in rest) yield return n;
         }
 
-        int AddCheckRow(Control parent, string text, string tag, bool on, int y, int left, Color? swatch)
+        int AddCheckRow(Control parent, string text, string tag, bool on, int y, int left, Color? swatch, int width)
         {
             int x = left;
+            Font font = LabelFont();
+            // First text line — checkbox and color chip are centered on it, including wrapped captions.
+            int lineH = TextRenderer.MeasureText("Ag", font, new Size(int.MaxValue, int.MaxValue),
+                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Height;
+            int box = Math.Max(Px(15), lineH - Px(1));
 
             var c = new CheckBox
             {
@@ -469,9 +555,9 @@ namespace TaskCracker.Addin.UI
                 Tag = tag,
                 Checked = on,
                 Left = x,
-                Top = y,
-                Width = 18,
-                Height = 18,
+                Top = y + Math.Max(0, (lineH - box) / 2),
+                Width = box,
+                Height = box,
                 BackColor = PanelBack,
                 ForeColor = LabelFg,
                 UseVisualStyleBackColor = false,
@@ -479,30 +565,32 @@ namespace TaskCracker.Addin.UI
             };
             c.CheckedChanged += OnCheck;
             parent.Controls.Add(c);
-            x += 18;
+            x += box + Px(2);
 
             // Original: color mark sits between checkbox and text (≈8–10px, no heavy border).
             if (swatch.HasValue)
             {
+                int sw = Math.Max(Px(8), Px(10));
                 parent.Controls.Add(new Panel
                 {
-                    Left = x + 1,
-                    Top = y + 5,
-                    Width = 10,
-                    Height = 10,
+                    Left = x,
+                    Top = y + Math.Max(0, (lineH - sw) / 2),
+                    Width = sw,
+                    Height = sw,
                     BackColor = swatch.Value
                 });
-                x += 14;
+                x += sw + Px(4);
             }
 
+            int textW = Math.Max(Px(80), width - x - Px(4));
             var lbl = new Label
             {
                 Text = text ?? "",
-                Left = x + 2,
-                Top = y + 1,
+                Left = x,
+                Top = y,
                 AutoSize = true,
-                MaximumSize = new Size(170, 0),
-                Font = new Font("Segoe UI", 8.25f),
+                MaximumSize = new Size(textW, 0),
+                Font = font,
                 ForeColor = LabelFg,
                 BackColor = PanelBack,
                 Cursor = Cursors.Hand
@@ -510,7 +598,7 @@ namespace TaskCracker.Addin.UI
             lbl.Click += (s, e) => { c.Checked = !c.Checked; };
             parent.Controls.Add(lbl);
 
-            int h = Math.Max(22, Math.Max(c.Height, lbl.PreferredHeight) + 2);
+            int h = Math.Max(lineH, Math.Max(box, lbl.PreferredHeight)) + Px(4);
             return y + h;
         }
 

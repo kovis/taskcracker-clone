@@ -232,6 +232,8 @@ namespace TaskCracker.Addin
                 pane.ShowFilters(true);
                 Application.DoEvents();
                 Ok("filters shown", pane.FiltersVisible, "");
+                CheckFilterRowAlign(pane, 1f);
+                CheckFilterRowAlign(pane, 1.5f);
                 pane.ShowFilters(false);
                 Application.DoEvents();
                 Ok("filters hidden again", !pane.FiltersVisible, "");
@@ -259,6 +261,71 @@ namespace TaskCracker.Addin
             {
                 AppSettings.Inst.AutoHideOverdueColumn = prevHide;
             }
+        }
+
+        static void CheckFilterRowAlign(MatrixPaneControl pane, float scale)
+        {
+            FilterPanel filter = null;
+            foreach (Control c in pane.Controls)
+            {
+                filter = c as FilterPanel;
+                if (filter != null) break;
+            }
+            Ok("filter panel present @" + scale, filter != null, "");
+            if (filter == null) return;
+            if (scale > 1.01f)
+            {
+                filter.Width = (int)Math.Round(230 * scale);
+                filter.ApplyScale(scale);
+            }
+            Application.DoEvents();
+
+            CheckBox box = null;
+            foreach (Control c in filter.Controls)
+                box = FindTaggedCheck(c, "tasks") ?? box;
+            // host is nested
+            if (box == null)
+            {
+                foreach (Control host in filter.Controls)
+                    foreach (Control c in host.Controls)
+                        if (c is CheckBox && (c.Tag as string) == "tasks") box = (CheckBox)c;
+            }
+            Ok("tasks checkbox @" + scale, box != null, "");
+            if (box == null) return;
+
+            Label caption = null;
+            foreach (Control c in box.Parent.Controls)
+            {
+                var lbl = c as Label;
+                if (lbl == null || lbl.Left < box.Right - 2) continue;
+                if (Math.Abs(lbl.Top - box.Top) > box.Height) continue;
+                caption = lbl;
+                break;
+            }
+            Ok("tasks caption @" + scale, caption != null, "");
+            if (caption == null) return;
+
+            int lineH = TextRenderer.MeasureText("Ag", caption.Font, new Size(int.MaxValue, int.MaxValue),
+                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Height;
+            int boxMid = box.Top + box.Height / 2;
+            int textMid = caption.Top + lineH / 2;
+            int delta = Math.Abs(boxMid - textMid);
+            Ok("checkbox centered on caption @" + scale, delta <= 2,
+                "delta=" + delta + " box=" + box.Bounds + " text=" + caption.Bounds + " lineH=" + lineH);
+            if (scale > 1.01f)
+                Ok("checkbox grows at 150%", box.Width >= 20, "w=" + box.Width);
+        }
+
+        static CheckBox FindTaggedCheck(Control root, string tag)
+        {
+            var self = root as CheckBox;
+            if (self != null && (self.Tag as string) == tag) return self;
+            foreach (Control c in root.Controls)
+            {
+                var found = FindTaggedCheck(c, tag);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         static void TestDragSimulate()

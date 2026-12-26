@@ -58,7 +58,7 @@ Installer (needs [Inno Setup](https://jrsoftware.org/isinfo.php) 6+):
 
 ```powershell
 cd packaging
-.\Build-Release.ps1 -Version 2.4.17
+.\Build-Release.ps1 -Version 2.4.18
 ```
 
 ---
@@ -75,7 +75,7 @@ cd packaging
 
 ## Version
 
-**2.4.17** — one product name, TaskCracker, everywhere (ribbon, About, Setup, Outlook add-ins list); the repository moved to `kovis/taskcracker`, and the update check keeps working if the repository or Setup file is renamed. Since 2.4.16 TaskCracker checks GitHub for a newer release once a day (and on demand in Settings → About), downloads Setup and installs it after you exit Outlook. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
+**2.4.18** — filter checkboxes, category color marks and captions scale with the screen, and each checkbox is centered on the first line of its caption. **2.4.17** — one product name, TaskCracker, everywhere (ribbon, About, Setup, Outlook add-ins list); the repository moved to `kovis/taskcracker`, and the update check keeps working if the repository or Setup file is renamed. Since 2.4.16 TaskCracker checks GitHub for a newer release once a day (and on demand in Settings → About), downloads Setup and installs it after you exit Outlook. Continues original *TaskCracker for Outlook* **2.3** → **2.4.x**. Independent MIT fork by Kovis, not affiliated with the original authors.
 
 ## License
 
